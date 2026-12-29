@@ -15,12 +15,12 @@ def test_age_report_matches_part_a(app, monkeypatch):
     with app.app_context():
         rows = reports.age_groups(now)
     assert [r["age_group"] for r in rows] == reports.AGE_GROUPS
-    assert [r["trainees_amount"] for r in rows] == [8, 14, 10, 12, 4]
-    assert [r["reg_amount"] for r in rows] == [18, 49, 27, 39, 18]
-    assert [r["spec_amount"] for r in rows] == [9, 30, 13, 20, 11]
-    assert [(r["morning_amount"], r["noon_amount"], r["evening_amount"]) for r in rows][0] == (8, 1, 9)
-    assert sum(r["reg_amount"] for r in rows) == 151
-    assert sum(float(r["total_charge"]) for r in rows) == 730
+    assert [r["trainees_amount"] for r in rows] == [8, 14, 9, 12, 4]
+    assert [r["reg_amount"] for r in rows] == [16, 41, 30, 40, 19]
+    assert [r["spec_amount"] for r in rows] == [0, 6, 8, 4, 3]
+    assert [(r["morning_amount"], r["noon_amount"], r["evening_amount"]) for r in rows][0] == (7, 0, 9)
+    assert sum(r["reg_amount"] for r in rows) == 146
+    assert sum(float(r["total_charge"]) for r in rows) == 225
 
 
 def test_occupancy_report_matches_part_a(app, monkeypatch):
@@ -29,8 +29,8 @@ def test_occupancy_report_matches_part_a(app, monkeypatch):
         rows = reports.occupancy_by_slot(now)
     assert len(rows) == 26
     top = rows[0]
-    assert (top["weekday"], str(top["start_time"])[:5], top["t_type"], top["avg_parts"]) == ("Wednesday", "08:00:00"[:5], "regular", 12.0)
-    assert rows[1]["avg_parts"] == 10.5
+    assert (top["weekday"], str(top["start_time"])[:5], top["t_type"], top["avg_parts"]) == ("Wednesday", "08:00:00"[:5], "regular", 10.5)
+    assert rows[1]["avg_parts"] == 9.5
     assert [r["avg_parts"] for r in rows] == sorted((r["avg_parts"] for r in rows), reverse=True)
     assert all(r["trainings_amount"] in (1, 2) for r in rows)
 

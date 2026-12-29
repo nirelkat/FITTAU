@@ -153,14 +153,17 @@ def update_type(name, difficulty, max_p, price, now):
         if cur.fetchone() is None:
             raise RuleError("Training type not found.")
         cur.execute(
-            "SELECT S.s_date, COUNT(*) AS taken FROM Special AS S "
+            "SELECT S.s_date, W.start_time, COUNT(*) AS taken FROM Special AS S "
+            "JOIN Weekly_Time_Slot AS W ON W.slot_id = S.slot_id "
             "JOIN Trainings_Register AS R ON R.slot_id = S.slot_id AND R.t_date = S.s_date "
             "WHERE S.name = %s AND R.is_canceled = FALSE AND S.s_date >= %s "
-            "GROUP BY S.slot_id, S.s_date ORDER BY taken DESC", (name, now.date()))
-        busiest = cur.fetchone()
-        if busiest and busiest["taken"] > max_p:
+            "GROUP BY S.slot_id, S.s_date, W.start_time", (name, now.date()))
+        # only trainings that have not started yet count: a training that already took place today is over
+        upcoming = [r["taken"] for r in cur.fetchall() if clock.start_of(r["s_date"], r["start_time"]) > now]
+        busiest = max(upcoming, default=0)
+        if busiest > max_p:
             raise RuleError("A future %s training already has %d registrations - the maximum "
-                            "cannot be lower than that." % (name, busiest["taken"]))
+                            "cannot be lower than that." % (name, busiest))
         cur.execute("UPDATE Special_Type SET difficulty = %s, max_p = %s, price = %s WHERE name = %s",
                     (difficulty, max_p, price, name))
 

@@ -103,8 +103,13 @@ def all_trainees_with_status(today=None):
     return trainees
 
 
-def buy(trainee_id, sub_name, now):
-    """Record a purchase. Returns the paid period (dict with start / last_day)."""
+def buy(trainee_id, sub_name, now, confirmed_price=None):
+    """Record a purchase. Returns the paid period (dict with start / last_day).
+
+    `confirmed_price` is the price the trainee saw and approved on the confirmation
+    page. If the manager changed the price in the meantime, nothing is saved and the
+    trainee has to approve the new price first (the same idea as the extra payment
+    for a special training)."""
     with db.transaction() as cur:
         cur.execute("SELECT * FROM Trainees WHERE trainee_id = %s FOR UPDATE", (trainee_id,))
         trainee = cur.fetchone()
@@ -117,6 +122,10 @@ def buy(trainee_id, sub_name, now):
         plan = cur.fetchone()
         if plan is None:
             raise RuleError("Unknown subscription plan.")
+        if confirmed_price is None or float(confirmed_price) != float(plan["price"]):
+            raise RuleError("The price of the %s plan changed to %.2f. Nothing was charged - "
+                            "please review the new price and approve the payment again."
+                            % (sub_name, float(plan["price"])))
         before = purchases_of(trainee_id, cur)
         if any(str(p["date_time"])[:19] == str(now)[:19] for p in before):
             raise RuleError("A purchase was just made - please wait a moment and try again.")

@@ -15,6 +15,7 @@
     {{ m.csrf() }}
     <input type="hidden" name="sub_name" value="{{ plan.sub_name }}">
     <input type="hidden" name="confirm" value="1">
+    <input type="hidden" name="confirmed_price" value="{{ plan.price }}">
     <button class="btn" type="submit">Approve payment</button>
     <a class="btn ghost" href="{{ url_for('subscription') }}">Cancel</a>
   </form>

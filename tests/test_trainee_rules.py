@@ -68,29 +68,29 @@ def test_unknown_training_is_rejected(client, app):
 
 def test_special_two_free_then_paid_and_cancel_rules(client, app):
     tid = login_new(client, app)
-    # January 2027: Sunday 3rd has special trainings in slots 1-5
-    assert b"You are registered" in register_url(client, 1, "2027-01-03").data
-    assert b"You are registered" in register_url(client, 2, "2027-01-03").data
-    assert reg_row(app, tid, 1, "2027-01-03")["charge"] == 0
+    # January 2027 special trainings in the registration window: Mon 4th (slots 7, 9), Wed 6th (slots 16, 18), Mon 11th (slots 7, 9)
+    assert b"You are registered" in register_url(client, 7, "2027-01-04").data
+    assert b"You are registered" in register_url(client, 9, "2027-01-04").data
+    assert reg_row(app, tid, 7, "2027-01-04")["charge"] == 0
 
     # third one of the month needs a payment: first only a confirmation page, nothing is saved
-    r = register_url(client, 3, "2027-01-03")
+    r = register_url(client, 16, "2027-01-06")
     assert b"needs an extra payment" in r.data
-    assert reg_row(app, tid, 3, "2027-01-03") is None
+    assert reg_row(app, tid, 16, "2027-01-06") is None
     # a wrong confirmed price is not accepted - it asks again
-    assert b"needs an extra payment" in register_url(client, 3, "2027-01-03", confirmed_price="1").data
-    price = float(client_price(app, 3, "2027-01-03"))
-    r = register_url(client, 3, "2027-01-03", confirmed_price=str(price))
+    assert b"needs an extra payment" in register_url(client, 16, "2027-01-06", confirmed_price="1").data
+    price = float(client_price(app, 16, "2027-01-06"))
+    r = register_url(client, 16, "2027-01-06", confirmed_price=str(price))
     assert b"payment of" in r.data
-    assert float(reg_row(app, tid, 3, "2027-01-03")["charge"]) == price
+    assert float(reg_row(app, tid, 16, "2027-01-06")["charge"]) == price
 
     # cancelling a FREE registration frees one of the two free places; the paid one is not refunded
-    client.post("/trainee/cancel", {"slot_id": 1, "t_date": "2027-01-03"})
-    assert float(reg_row(app, tid, 3, "2027-01-03")["charge"]) == price
-    assert b"You are registered" in register_url(client, 4, "2027-01-03").data
-    assert reg_row(app, tid, 4, "2027-01-03")["charge"] == 0
+    client.post("/trainee/cancel", {"slot_id": 7, "t_date": "2027-01-04"})
+    assert float(reg_row(app, tid, 16, "2027-01-06")["charge"]) == price
+    assert b"You are registered" in register_url(client, 18, "2027-01-06").data
+    assert reg_row(app, tid, 18, "2027-01-06")["charge"] == 0
     # ... and now both free places are used again
-    assert b"needs an extra payment" in register_url(client, 5, "2027-01-03").data
+    assert b"needs an extra payment" in register_url(client, 7, "2027-01-11").data
 
 
 def client_price(app, slot_id, t_date):
@@ -101,25 +101,26 @@ def client_price(app, slot_id, t_date):
 
 def test_free_special_quota_is_per_calendar_month_of_the_training(client, app):
     login_new(client, app)
-    # 31/12 (Thursday) and 3/1 (Sunday) belong to different months
-    assert b"You are registered" in register_url(client, 19, "2026-12-31").data
-    assert b"You are registered" in register_url(client, 20, "2026-12-31").data
-    assert b"needs an extra payment" in register_url(client, 21, "2026-12-31").data    # third in December
-    assert b"You are registered" in register_url(client, 1, "2027-01-03").data         # January is a new month
+    # Wed 30/12 (December) and Mon 4/1, Wed 6/1 (January) belong to different months
+    assert b"You are registered" in register_url(client, 16, "2026-12-30").data
+    assert b"You are registered" in register_url(client, 18, "2026-12-30").data         # two free ones in December
+    assert b"You are registered" in register_url(client, 7, "2027-01-04").data          # January is a new month
+    assert b"You are registered" in register_url(client, 9, "2027-01-04").data
+    assert b"needs an extra payment" in register_url(client, 16, "2027-01-06").data     # third in January
 
 
 def test_full_training(client, app):
     with app.app_context():
-        taken = db.fetch_one("SELECT COUNT(*) n FROM Trainings_Register WHERE slot_id = 4 AND t_date = '2027-01-03' "
+        taken = db.fetch_one("SELECT COUNT(*) n FROM Trainings_Register WHERE slot_id = 7 AND t_date = '2027-01-04' "
                              "AND is_canceled = FALSE")["n"]
-        name = db.fetch_one("SELECT name FROM Special WHERE slot_id = 4 AND s_date = '2027-01-03'")["name"]
+        name = db.fetch_one("SELECT name FROM Special WHERE slot_id = 7 AND s_date = '2027-01-04'")["name"]
         db.execute("UPDATE Special_Type SET max_p = %s WHERE name = %s", (max(taken + 1, 1), name))
     login_new(client, app)
-    assert b"You are registered" in register_url(client, 4, "2027-01-03").data      # the last free place
+    assert b"You are registered" in register_url(client, 7, "2027-01-04").data      # the last free place
     make_trainee(app, "222222222", "second@fittau.example")
     client.post("/logout")
     client.login("second@fittau.example", "Secret#1")
-    assert b"This training is full" in register_url(client, 4, "2027-01-03").data
+    assert b"This training is full" in register_url(client, 7, "2027-01-04").data
 
 
 def test_schedule_shows_only_the_registration_window(client, app):
@@ -179,7 +180,8 @@ def test_registration_to_approval_to_purchase_flow(client, app, monkeypatch):
     assert b"Confirm your purchase" in r.data
     with app.app_context():
         assert db.fetch_one("SELECT COUNT(*) n FROM Purchases WHERE trainee_id = '555555555'")["n"] == 0
-    r = client.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1"})
+    assert b'name="confirmed_price" value="249' in r.data                              # the price that was shown
+    r = client.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1", "confirmed_price": "249"})
     assert b"valid from 29/12/2026 to 28/01/2027" in r.data
     assert b"sign the health declaration" in client.get("/trainee/schedule").data    # paid, but no declaration
     client.post("/trainee/declaration")
@@ -189,7 +191,8 @@ def test_registration_to_approval_to_purchase_flow(client, app, monkeypatch):
     # a second purchase starts right after the first period ends (the test clock moves 5 seconds)
     import config
     monkeypatch.setattr(config, "FAKE_NOW", "2026-12-29 11:00:05")
-    r = client.post("/trainee/subscription/buy", {"sub_name": "Yearly", "confirm": "1"})
+    yearly = float(query_price(app, "Yearly"))
+    r = client.post("/trainee/subscription/buy", {"sub_name": "Yearly", "confirm": "1", "confirmed_price": str(yearly)})
     assert b"valid from 29/01/2027 to 28/01/2028" in r.data
 
 
@@ -210,3 +213,35 @@ def test_registration_validation(client):
 def test_wrong_password(client):
     assert b"Incorrect email or password" in client.login("member1@fittau.example", "nope").data
     assert b"Incorrect email or password" in client.login("nobody@fittau.example", "x").data
+
+
+def query_price(app, plan):
+    with app.app_context():
+        return db.fetch_one("SELECT price FROM Subscription WHERE sub_name = %s", (plan,))["price"]
+
+
+def test_subscription_price_changed_after_confirmation_page(client, app):
+    """The trainee approved 249; the manager raised the price meanwhile - nothing may be charged."""
+    email, password = make_trainee(app, "777777777", "late@fittau.example", plan=None)
+    client.login(email, password)
+    shown = query_price(app, "Monthly")
+    assert b"Confirm your purchase" in client.post("/trainee/subscription/buy", {"sub_name": "Monthly"}).data
+    with app.app_context():
+        db.execute("UPDATE Subscription SET price = %s WHERE sub_name = 'Monthly'", (float(shown) + 51,))
+    r = client.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1", "confirmed_price": str(shown)})
+    assert b"price of the Monthly plan changed" in r.data
+    with app.app_context():
+        assert db.fetch_one("SELECT COUNT(*) n FROM Purchases WHERE trainee_id = '777777777'")["n"] == 0
+    # approving the new price works, and the charge equals the approved price
+    new_price = float(shown) + 51
+    r = client.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1", "confirmed_price": str(new_price)})
+    assert b"Payment of" in r.data
+    with app.app_context():
+        assert float(db.fetch_one("SELECT charge FROM Purchases WHERE trainee_id = '777777777'")["charge"]) == new_price
+    # a request without any confirmed price is also refused
+    client.post("/logout")
+    email2, password2 = make_trainee(app, "888888888", "late2@fittau.example", plan=None)
+    client.login(email2, password2)
+    client.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1"})
+    with app.app_context():
+        assert db.fetch_one("SELECT COUNT(*) n FROM Purchases WHERE trainee_id = '888888888'")["n"] == 0

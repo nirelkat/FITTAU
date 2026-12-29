@@ -172,7 +172,8 @@ def buy_subscription():
         if request.form.get("confirm") != "1":              # step 1: show the price and dates
             plan, period = subscriptions.preview_period(g.trainee["trainee_id"], sub_name, clock.now())
             return render_template("trainee/confirm_purchase.html", plan=plan, period=period)
-        period = subscriptions.buy(g.trainee["trainee_id"], sub_name, clock.now())   # step 2: pay
+        period = subscriptions.buy(g.trainee["trainee_id"], sub_name, clock.now(),      # step 2: pay
+                                   parse_money(request.form.get("confirmed_price")))
     except RuleError as error:
         flash(str(error), "error")
         return redirect(url_for("subscription"))

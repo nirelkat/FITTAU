@@ -22,9 +22,9 @@ def schedule(admin, slot, day, trainer, type_name=""):
 
 
 def test_schedule_special_training(admin, app):
-    r = schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Yoga")                 # Saturday 19:00 special slot
+    r = schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Yoga")                 # Monday 10:00 special slot
     assert b"added to the schedule" in r.data
-    row = training(app, 26, "2027-02-06")[0]
+    row = training(app, 7, "2027-02-08")[0]
     assert row["trainer_id"] == YOGA_TRAINER and row["assign_m_id"] == ERAN and row["type_name"] == "Yoga"
 
 
@@ -36,13 +36,13 @@ def test_schedule_regular_training_has_no_special_row(admin, app):
 
 
 def test_schedule_validation(admin, app):
-    assert b"is not qualified for Yoga" in schedule(admin, 26, "2027-02-06", NOT_YOGA, "Yoga").data
-    assert b"Please choose the special training type" in schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "").data
-    assert b"The date is a Sunday" in schedule(admin, 26, "2027-02-07", YOGA_TRAINER, "Yoga").data
-    assert b"already scheduled" in schedule(admin, 26, "2027-01-30", YOGA_TRAINER, "Yoga").data
+    assert b"is not qualified for Yoga" in schedule(admin, 7, "2027-02-08", NOT_YOGA, "Yoga").data
+    assert b"Please choose the special training type" in schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "").data
+    assert b"The date is a Sunday" in schedule(admin, 7, "2027-02-07", YOGA_TRAINER, "Yoga").data
+    assert b"already scheduled" in schedule(admin, 7, "2027-01-25", YOGA_TRAINER, "Yoga").data
     assert b"has not started yet" in schedule(admin, 11, "2026-12-29", YOGA_TRAINER, "Yoga").data     # 09:00 today
-    assert b"has not started yet" in schedule(admin, 26, "2026-12-26", YOGA_TRAINER, "Yoga").data
-    assert training(app, 26, "2027-02-06") == []
+    assert b"has not started yet" in schedule(admin, 7, "2026-12-07", YOGA_TRAINER, "Yoga").data
+    assert training(app, 7, "2027-02-08") == []
 
 
 def test_removed_trainer_cannot_be_assigned_but_keeps_trainings(admin, app):
@@ -52,43 +52,43 @@ def test_removed_trainer_cannot_be_assigned_but_keeps_trainings(admin, app):
     t = query(app, "SELECT remove_date FROM Trainer WHERE trainer_id = %s", (YOGA_TRAINER,))[0]
     assert str(t["remove_date"]) == "2026-12-29"
     assert query(app, "SELECT COUNT(*) n FROM Trainings WHERE trainer_id = %s", (YOGA_TRAINER,))[0]["n"] == before
-    assert b"was removed from the studio and cannot be assigned" in schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Yoga").data
+    assert b"was removed from the studio and cannot be assigned" in schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Yoga").data
     assert b"already removed" in admin.post("/manager/trainers/%s" % YOGA_TRAINER, {"action": "remove"}).data
 
 
 def test_replace_trainer_saves_the_replacing_manager(admin, app):
-    schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Yoga")                     # assigned by Eran
+    schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Yoga")                     # assigned by Eran
     admin.post("/logout")
     admin.login("eili.regonis@fittau.example", "Eili1234!")
-    r = admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"})
+    r = admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"})
     assert b"The training was updated" in r.data
-    row = training(app, 26, "2027-02-06")[0]
+    row = training(app, 7, "2027-02-08")[0]
     assert row["trainer_id"] == OTHER_YOGA and row["assign_m_id"] == EILI
-    assert b"is not qualified" in admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": NOT_YOGA, "type_name": "Yoga"}).data
-    assert b"Nothing was changed" in admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"}).data
+    assert b"is not qualified" in admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": NOT_YOGA, "type_name": "Yoga"}).data
+    assert b"Nothing was changed" in admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"}).data
 
 
 def test_replacing_trainer_keeps_registrations(admin, app):
-    schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Yoga")
+    schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Yoga")
     with app.app_context():
-        db.execute("INSERT INTO Trainings_Register VALUES (26, '2027-02-06', '258679665', 0, FALSE)")
-    admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"})
-    assert reg_row(app, "258679665", 26, "2027-02-06")["is_canceled"] == 0
+        db.execute("INSERT INTO Trainings_Register VALUES (7, '2027-02-08', '258679665', 0, FALSE)")
+    admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"})
+    assert reg_row(app, "258679665", 7, "2027-02-08")["is_canceled"] == 0
 
 
 def test_special_type_changes_only_without_registrations(admin, app):
-    schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Yoga")
+    schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Yoga")
     # no registrations: change to Spinning (Daniel is qualified)
-    assert b"The training was updated" in admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": YOGA_TRAINER, "type_name": "Spinning"}).data
-    assert training(app, 26, "2027-02-06")[0]["type_name"] == "Spinning"
+    assert b"The training was updated" in admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": YOGA_TRAINER, "type_name": "Spinning"}).data
+    assert training(app, 7, "2027-02-08")[0]["type_name"] == "Spinning"
     with app.app_context():
-        db.execute("INSERT INTO Trainings_Register VALUES (26, '2027-02-06', '258679665', 0, FALSE)")
-    assert b"already has 1 active" in admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": YOGA_TRAINER, "type_name": "Yoga"}).data
-    assert training(app, 26, "2027-02-06")[0]["type_name"] == "Spinning"
+        db.execute("INSERT INTO Trainings_Register VALUES (7, '2027-02-08', '258679665', 0, FALSE)")
+    assert b"already has 1 active" in admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": YOGA_TRAINER, "type_name": "Yoga"}).data
+    assert training(app, 7, "2027-02-08")[0]["type_name"] == "Spinning"
     # cancelled registrations do not block a change
     with app.app_context():
-        db.execute("UPDATE Trainings_Register SET is_canceled = TRUE WHERE slot_id = 26 AND t_date = '2027-02-06'")
-    assert b"The training was updated" in admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": YOGA_TRAINER, "type_name": "Yoga"}).data
+        db.execute("UPDATE Trainings_Register SET is_canceled = TRUE WHERE slot_id = 7 AND t_date = '2027-02-08'")
+    assert b"The training was updated" in admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": YOGA_TRAINER, "type_name": "Yoga"}).data
 
 
 def test_started_training_cannot_be_changed(admin, app):
@@ -97,13 +97,13 @@ def test_started_training_cannot_be_changed(admin, app):
 
 
 def test_qualification_cannot_be_removed_while_assigned_to_future_training(admin, app):
-    schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Yoga")
+    schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Yoga")
     keep = ["Spinning", "HIIT"]                                                   # drop Yoga
     r = admin.post("/manager/trainers/%s" % YOGA_TRAINER, {"action": "qualifications", "qualifications": keep})
     assert b"Cannot remove the Yoga qualification" in r.data
     assert "Yoga" in [q["name"] for q in query(app, "SELECT name FROM Qualification WHERE trainer_id = %s", (YOGA_TRAINER,))]
     # replace the trainer first, then it works
-    admin.post("/manager/trainings/26/2027-02-06", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"})
+    admin.post("/manager/trainings/7/2027-02-08", {"trainer_id": OTHER_YOGA, "type_name": "Yoga"})
     with app.app_context():                                                       # other seeded Yoga trainings of Daniel are in the past or reassigned
         db.execute("UPDATE Trainings SET trainer_id = %s WHERE trainer_id = %s AND t_date > '2026-12-29' "
                    "AND slot_id IN (SELECT slot_id FROM Weekly_Time_Slot WHERE is_spec = TRUE) "
@@ -135,9 +135,9 @@ def test_special_types(admin, app):
     assert b"between 1 and 20" in admin.post("/manager/types", {"action": "create", "name": "B", "difficulty": "3", "max_p": "21", "price": "9"}).data
     assert b"greater than 0" in admin.post("/manager/types", {"action": "create", "name": "C", "difficulty": "3", "max_p": "5", "price": "0"}).data
     # nobody is qualified yet -> it cannot be scheduled
-    assert b"is not qualified for Zumba" in schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Zumba").data
+    assert b"is not qualified for Zumba" in schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Zumba").data
     admin.post("/manager/trainers/%s" % YOGA_TRAINER, {"action": "qualifications", "qualifications": ["Spinning", "HIIT", "Yoga", "Zumba"]})
-    assert b"added to the schedule" in schedule(admin, 26, "2027-02-06", YOGA_TRAINER, "Zumba").data
+    assert b"added to the schedule" in schedule(admin, 7, "2027-02-08", YOGA_TRAINER, "Zumba").data
     assert b"Training type updated" in admin.post("/manager/types", {"action": "update", "name": "Zumba", "difficulty": "4", "max_p": "18", "price": "40"}).data
 
 
@@ -150,18 +150,18 @@ def test_price_change_does_not_touch_old_payments(admin, app):
     admin.post("/logout")
     make_trainee(app, "666666666", "p@fittau.example", plan=None)
     admin.login("p@fittau.example", "Secret#1")
-    admin.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1"})
+    admin.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1", "confirmed_price": "300"})
     assert float(query(app, "SELECT charge FROM Purchases WHERE trainee_id = '666666666'")[0]["charge"]) == 300
 
 
 def test_special_price_change_applies_to_new_paid_registrations(admin, app):
-    name = query(app, "SELECT name FROM Special WHERE slot_id = 3 AND s_date = '2027-01-03'")[0]["name"]
+    name = query(app, "SELECT name FROM Special WHERE slot_id = 16 AND s_date = '2027-01-06'")[0]["name"]
     admin.post("/manager/types", {"action": "update", "name": name, "difficulty": "3", "max_p": "20", "price": "77"})
     admin.post("/logout")
     make_trainee(app, "777777777", "q@fittau.example")
     admin.login("q@fittau.example", "Secret#1")
-    register_url(admin, 1, "2027-01-03"); register_url(admin, 2, "2027-01-03")
-    r = register_url(admin, 3, "2027-01-03")
+    register_url(admin, 7, "2027-01-04"); register_url(admin, 9, "2027-01-04")      # the two free ones of January
+    r = register_url(admin, 16, "2027-01-06")
     assert b"77.00" in r.data
 
 
@@ -172,6 +172,18 @@ def test_capacity_cannot_drop_below_registrations_of_future_training(admin, app)
     r = admin.post("/manager/types", {"action": "update", "name": row["name"], "difficulty": "3",
                                       "max_p": str(row["n"] - 1), "price": "30"})
     assert b"cannot be lower" in r.data
+
+
+def test_capacity_check_ignores_a_training_that_already_took_place_today(admin, app, monkeypatch):
+    # Wednesday 30/12, slot 18 (20:00) has 4 active registrations; make it a Yoga training
+    with app.app_context():
+        db.execute("UPDATE Special SET name = 'Yoga' WHERE slot_id = 18 AND s_date = '2026-12-30'")
+    update = {"action": "update", "name": "Yoga", "difficulty": "2", "max_p": "2", "price": "30"}
+    monkeypatch.setattr(config, "FAKE_NOW", "2026-12-30 19:00:00")                 # before the 20:00 training
+    assert b"cannot be lower" in admin.post("/manager/types", update).data
+    monkeypatch.setattr(config, "FAKE_NOW", "2026-12-30 23:00:00")                 # it is over, only later Yoga trainings count
+    assert b"Training type updated" in admin.post("/manager/types", update).data
+    assert float(query(app, "SELECT max_p FROM Special_Type WHERE name = 'Yoga'")[0]["max_p"]) == 2
 
 
 def test_subscribers_view_filters(admin):

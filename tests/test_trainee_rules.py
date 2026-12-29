@@ -249,3 +249,19 @@ def test_subscription_price_changed_after_confirmation_page(client, app):
     client.post("/trainee/subscription/buy", {"sub_name": "Monthly", "confirm": "1"})
     with app.app_context():
         assert db.fetch_one("SELECT COUNT(*) n FROM Purchases WHERE trainee_id = '888888888'")["n"] == 0
+
+
+def test_schedule_filters(member):
+    base = member.get("/trainee/schedule").data.decode()
+    assert "Showing" not in base
+    special = member.get("/trainee/schedule?kind=special").data.decode()
+    regular = member.get("/trainee/schedule?kind=regular").data.decode()
+    assert "Regular training</strong>" not in special and "Special</span>" in special
+    assert "Special</span>" not in regular and "Regular training</strong>" in regular
+    assert "Showing" in special and "Clear filters" in special
+    # a day filter keeps only that weekday (2027-01-04 is a Monday)
+    monday = member.get("/trainee/schedule?day=2").data.decode()
+    assert "Monday, 04/01/2027" in monday and "Tuesday, " not in monday
+    # nothing matches -> a clear message, not an error
+    none = member.get("/trainee/schedule?kind=regular&type=Yoga").data.decode()
+    assert "No trainings match these filters" in none

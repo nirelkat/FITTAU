@@ -11,20 +11,21 @@
   <div class="topbar-inner">
     <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="{{ studio }}"></a>
     <nav>
+      {% set ep = request.endpoint %}
       {% if role == 'trainee' %}
-        <a href="{{ url_for('trainee_dashboard') }}">My account</a>
-        <a href="{{ url_for('subscription') }}">Subscription</a>
-        <a href="{{ url_for('schedule') }}">Schedule</a>
-        <a href="{{ url_for('my_trainings') }}">My trainings</a>
+        <a {% if ep == 'trainee_dashboard' %}class="on"{% endif %} href="{{ url_for('trainee_dashboard') }}">My account</a>
+        <a {% if ep == 'subscription' %}class="on"{% endif %} href="{{ url_for('subscription') }}">Subscription</a>
+        <a {% if ep == 'schedule' %}class="on"{% endif %} href="{{ url_for('schedule') }}">Schedule</a>
+        <a {% if ep == 'my_trainings' %}class="on"{% endif %} href="{{ url_for('my_trainings') }}">My trainings</a>
       {% elif role == 'manager' %}
-        <a href="{{ url_for('manager_dashboard') }}">Dashboard</a>
-        <a href="{{ url_for('approvals') }}">Approvals</a>
-        <a href="{{ url_for('subscribers') }}">Subscribers</a>
-        <a href="{{ url_for('manager_schedule') }}">Schedule</a>
-        <a href="{{ url_for('trainers') }}">Trainers</a>
-        <a href="{{ url_for('types') }}">Special types</a>
-        <a href="{{ url_for('prices') }}">Prices</a>
-        <a href="{{ url_for('report_index') }}">Reports</a>
+        <a {% if ep == 'manager_dashboard' %}class="on"{% endif %} href="{{ url_for('manager_dashboard') }}">Dashboard</a>
+        <a {% if ep == 'approvals' %}class="on"{% endif %} href="{{ url_for('approvals') }}">Approvals</a>
+        <a {% if ep == 'subscribers' or ep in ('subscriber',) %}class="on"{% endif %} href="{{ url_for('subscribers') }}">Subscribers</a>
+        <a {% if ep == 'manager_schedule' or ep in ('training_new','training_edit') %}class="on"{% endif %} href="{{ url_for('manager_schedule') }}">Schedule</a>
+        <a {% if ep in ('trainers', 'trainer') %}class="on"{% endif %} href="{{ url_for('trainers') }}">Trainers</a>
+        <a {% if ep == 'types' %}class="on"{% endif %} href="{{ url_for('types') }}">Special types</a>
+        <a {% if ep == 'prices' %}class="on"{% endif %} href="{{ url_for('prices') }}">Prices</a>
+        <a {% if ep == 'report_index' or ep == 'report' %}class="on"{% endif %} href="{{ url_for('report_index') }}">Reports</a>
       {% endif %}
     </nav>
     <div class="userbox">

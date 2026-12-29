@@ -1,35 +1,100 @@
 {% extends "base.html" %}
 {% block title %}{{ d.title }}{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('report_index') }}">&larr; All reports</a></p>
-<h1>{{ d.title }}</h1>
-<p class="muted">{{ d.about }}</p>
-<p class="small muted">Data up to {{ now.strftime('%d/%m/%Y %H:%M') }}.</p>
+<div class="crumbs"><a href="{{ url_for('report_index') }}">Reports</a><span>/</span>{{ d.title }}</div>
+<div class="report-head">
+  <h1>{{ d.title }}</h1>
+  <p class="lede">{{ d.about }}</p>
+  <p class="small muted">Data up to {{ now.strftime('%d/%m/%Y %H:%M') }}.</p>
+</div>
+
+<div class="tabs reports-nav">
+  {% for k2, r2 in reports.items() %}<a class="{{ 'on' if k2 == key }}" href="{{ url_for('report', key=k2) }}">{{ r2.title }}</a>{% endfor %}
+</div>
 
 {% if rows %}
+
+{% if key == 'occupancy' %}
+{% set days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] %}
+{% set times = rows|map(attribute='start_time')|unique|sort|list %}
+<div class="heat-wrap">
+  <h2>When the studio is busiest</h2>
+  <p>Average participants per training, for every weekly slot.</p>
+  <div class="heat">
+    <div></div>
+    {% for dn in days %}<div class="heat-day">{{ dn[:3] }}</div>{% endfor %}
+    {% for t in times %}
+      <div class="heat-time">{{ t|hm }}</div>
+      {% for dn in days %}
+        {% set c = rows|selectattr('weekday', 'equalto', dn)|selectattr('start_time', 'equalto', t)|list|first %}
+        {% if c %}
+          {% set a = (c.avg_parts / top) if top else 0 %}
+          <div class="heat-cell{{ ' dark' if a > 0.55 }}{{ ' spec' if c.t_type == 'special' }}" style="--a: {{ '%.2f'|format(a) }}"
+               title="{{ dn }} {{ t|hm }} ({{ c.t_type }}): {{ c.trainings_amount }} held">{{ '%.1f'|format(c.avg_parts) }}</div>
+        {% else %}<div class="heat-cell empty"></div>{% endif %}
+      {% endfor %}
+    {% endfor %}
+  </div>
+  <div class="heat-legend"><span>Fewer</span><span class="ramp"></span><span>More participants</span><span class="spec-key"></span><span>Special training slot</span></div>
+</div>
+{% endif %}
+
+{% if key == 'revenue' %}
+<div class="chart">
+  <h2>Revenue per month</h2>
+  <div class="chart-cols">
+    {% for r in rows|reverse %}
+    <div class="chart-col">
+      <div class="chart-stack">
+        <span class="chart-total" style="bottom: calc({{ 100 * r.total / top if top else 0 }}% + 5px)">&#8362;{{ '{:,.0f}'.format(r.total) }}</span>
+        <span class="extra" style="bottom: {{ 100 * r.sub_revenue / top if top else 0 }}%; height: {{ 100 * r.extra_revenue / top if top else 0 }}%"></span>
+        <span class="sub" style="bottom: 0; height: {{ 100 * r.sub_revenue / top if top else 0 }}%"></span>
+      </div>
+      <span class="chart-month">{{ r.month }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="chart-legend"><span><i style="background: var(--purple)"></i>Subscriptions</span><span><i style="background: #c9a2e8"></i>Extra payments</span></div>
+</div>
+{% endif %}
+
 <div class="table-wrap">
 <table class="table">
-  <tr>{% for label, col, kind in d.columns %}<th class="{{ 'num' if kind in ('int', 'money', 'float') }}">{{ label }}</th>{% endfor %}
-      {% if d.bar %}<th></th>{% endif %}</tr>
+  <thead>
+  <tr>{% for label, col, kind in d.columns %}<th class="{{ 'num' if kind in ('int', 'money', 'float') }}">{{ label }}</th>{% endfor %}</tr>
+  </thead>
+  <tbody>
   {% for r in rows %}
   <tr>
     {% for label, col, kind in d.columns %}
       <td class="{{ 'num' if kind in ('int', 'money', 'float') }}">
-        {%- if kind == 'money' %}&#8362;{{ r[col]|money }}
+        {%- if kind == 'money' %}{% if r[col] %}&#8362;{{ r[col]|money }}{% else %}<span class="zero">&#8362;0.00</span>{% endif %}
         {%- elif kind == 'float' %}{{ '%.2f'|format(r[col]) }}
+        {%- elif kind == 'int' %}{% if r[col] == 0 %}<span class="zero">0</span>{% else %}{{ r[col] }}{% endif %}
         {%- elif kind == 'time' %}{{ r[col]|hm }}
         {%- elif kind == 'date' %}{{ r[col]|longdate }}
         {%- else %}{{ r[col] }}{% endif -%}
       </td>
     {% endfor %}
-    {% if d.bar %}<td class="barcell"><span class="bar"><span style="width: {{ (100 * (r[d.bar] or 0) / top) if top else 0 }}%"></span></span></td>{% endif %}
   </tr>
   {% endfor %}
+  </tbody>
+  {% if key != 'occupancy' %}
+  <tfoot>
+  <tr>
+    {% for label, col, kind in d.columns %}
+      {% if loop.first %}<td>Total</td>
+      {% elif kind in ('int', 'money') %}
+        {% set total = rows|map(attribute=col)|select|sum %}
+        <td class="num">{% if kind == 'money' %}&#8362;{{ total|money }}{% else %}{{ total }}{% endif %}</td>
+      {% else %}<td></td>{% endif %}
+    {% endfor %}
+  </tr>
+  </tfoot>
+  {% endif %}
 </table>
 </div>
 {% else %}
 <div class="card center"><p>No data yet for this report.</p></div>
 {% endif %}
-<p class="small muted">Other reports:
-  {% for key, r in reports.items() %}<a href="{{ url_for('report', key=key) }}">{{ r.title }}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
 {% endblock %}

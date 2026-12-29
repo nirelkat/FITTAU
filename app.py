@@ -196,11 +196,43 @@ def schedule():
     full_weeks, free_used = trainings.quota_hints(g.trainee["trainee_id"], rows)
     for t in rows:
         t["note"], t["can_register"] = describe_for_trainee(t, full_weeks, free_used)
+    # filters (GET parameters) - applied after the quota notes, which need the whole window
+    f = {"kind": request.args.get("kind", ""), "type": request.args.get("type", ""),
+         "trainer": request.args.get("trainer", type=int), "day": request.args.get("day", type=int),
+         "time": request.args.get("time", ""), "open": request.args.get("open") == "1"}
+    options = {"types": sorted({t["type_name"] for t in rows if t["is_spec"]}),
+               "trainers": sorted({(t["trainer_name"], t["trainer_id"]) for t in rows})}
+    shown = [t for t in rows if matches_filters(t, f)]
     days = {}
-    for t in rows:
+    for t in shown:
         days.setdefault(t["t_date"], []).append(t)
-    return render_template("trainee/schedule.html", days=days, window_end=window_end,
+    filtered = any(f.values())
+    return render_template("trainee/schedule.html", days=days, window_end=window_end, f=f, options=options,
+                           filtered=filtered, shown=len(shown), total=len(rows),
                            weekday_names=clock.WEEKDAY_NAMES, config=config)
+
+
+def matches_filters(t, f):
+    hour = t["start"].hour
+    if f["kind"] == "regular" and t["is_spec"]:
+        return False
+    if f["kind"] == "special" and not t["is_spec"]:
+        return False
+    if f["type"] and t["type_name"] != f["type"]:
+        return False
+    if f["trainer"] and t["trainer_id"] != f["trainer"]:
+        return False
+    if f["day"] and clock.weekday_number(t["t_date"]) != f["day"]:
+        return False
+    if f["time"] == "morning" and hour >= 12:
+        return False
+    if f["time"] == "noon" and not 12 <= hour < 17:
+        return False
+    if f["time"] == "evening" and hour < 17:
+        return False
+    if f["open"] and not t["can_register"]:
+        return False
+    return True
 
 
 def describe_for_trainee(t, full_weeks, free_used):

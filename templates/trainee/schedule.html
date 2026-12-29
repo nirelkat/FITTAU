@@ -6,6 +6,43 @@
 <p class="muted">Trainings you can register to now: until {{ window_end.strftime('%d/%m/%Y %H:%M') }} (the next {{ config.REGISTRATION_WINDOW_DAYS }} days).
   Regular: up to {{ config.MAX_REGULAR_PER_WEEK }} a week. Special: {{ config.FREE_SPECIAL_PER_MONTH }} free a month, then an extra payment.</p>
 
+<form method="get" class="filter-panel">
+  <label>Training
+    <select name="kind">
+      <option value="">All trainings</option>
+      <option value="regular" {{ 'selected' if f.kind == 'regular' }}>Regular only</option>
+      <option value="special" {{ 'selected' if f.kind == 'special' }}>Special only</option>
+    </select></label>
+  <label>Special type
+    <select name="type">
+      <option value="">Any type</option>
+      {% for name in options.types %}<option value="{{ name }}" {{ 'selected' if f.type == name }}>{{ name }}</option>{% endfor %}
+    </select></label>
+  <label>Trainer
+    <select name="trainer">
+      <option value="">Any trainer</option>
+      {% for name, id in options.trainers %}<option value="{{ id }}" {{ 'selected' if f.trainer == id }}>{{ name }}</option>{% endfor %}
+    </select></label>
+  <label>Day of the week
+    <select name="day">
+      <option value="">Any day</option>
+      {% for n in range(1, 8) %}<option value="{{ n }}" {{ 'selected' if f.day == n }}>{{ weekday_names[n] }}</option>{% endfor %}
+    </select></label>
+  <label>Time of day
+    <select name="time">
+      <option value="">Any time</option>
+      <option value="morning" {{ 'selected' if f.time == 'morning' }}>Morning (before 12:00)</option>
+      <option value="noon" {{ 'selected' if f.time == 'noon' }}>Noon (12:00-17:00)</option>
+      <option value="evening" {{ 'selected' if f.time == 'evening' }}>Evening (from 17:00)</option>
+    </select></label>
+  <label class="check-inline"><input type="checkbox" name="open" value="1" {{ 'checked' if f.open }}> Only trainings I can register to</label>
+  <div class="filter-actions">
+    <button class="btn small" type="submit">Show trainings</button>
+    {% if filtered %}<a class="btn small ghost" href="{{ url_for('schedule') }}">Clear filters</a>{% endif %}
+  </div>
+</form>
+{% if filtered %}<p class="small muted">Showing {{ shown }} of {{ total }} trainings.</p>{% endif %}
+
 {% for day, items in days.items() %}
 <h2 class="day">{{ day|longdate }}</h2>
 <div class="table-wrap">
@@ -37,6 +74,6 @@
 </table>
 </div>
 {% else %}
-<div class="card center"><p>No trainings are scheduled in the registration window yet.</p></div>
+<div class="card center"><p>{% if filtered %}No trainings match these filters. <a href="{{ url_for('schedule') }}">Clear the filters</a> to see everything.{% else %}No trainings are scheduled in the registration window yet.{% endif %}</p></div>
 {% endfor %}
 {% endblock %}

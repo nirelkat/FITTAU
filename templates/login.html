@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="narrow card">
+  <h2>Log in</h2>
+  <form method="post">
+    {{ m.csrf() }}
+    {{ m.field('Email', 'email', email, 'email', attrs='autofocus autocomplete="username"') }}
+    {{ m.field('Password', 'password', '', 'password', attrs='autocomplete="current-password"') }}
+    <button class="btn wide" type="submit">Log in</button>
+  </form>
+  <p class="muted center">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{# Small reusable pieces #}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro field(label, name, value='', type='text', required=True, hint='', attrs='') %}
+  <label class="field">
+    <span>{{ label }}{% if required %} *{% endif %}</span>
+    <input type="{{ type }}" name="{{ name }}" value="{{ value }}" {% if required %}required{% endif %} {{ attrs|safe }}>
+    {% if hint %}<small>{{ hint }}</small>{% endif %}
+  </label>
+{% endmacro %}
+
+{% macro badge(text, kind='') %}<span class="badge {{ kind }}">{{ text }}</span>{% endmacro %}
+
+{% macro state_badge(state) %}
+  {% if state == 'active' %}<span class="badge good">Active</span>
+  {% elif state == 'pending' %}<span class="badge warn">Waiting for approval</span>
+  {% elif state == 'no_declaration' %}<span class="badge warn">Health declaration missing</span>
+  {% elif state == 'expired' %}<span class="badge bad">Expired</span>
+  {% else %}<span class="badge muted">No subscription</span>{% endif %}
+{% endmacro %}
+
+{% macro stars(n) %}{% for i in range(5) %}<span class="{{ 'star on' if i < n else 'star' }}">&#9733;</span>{% endfor %}{% endmacro %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Join{% endblock %}
+{% block content %}
+<div class="narrow wide-form card">
+  <h2>Create your account</h2>
+  <p class="muted">After you register, a manager has to approve your account before you can buy a subscription.</p>
+  <form method="post">
+    {{ m.csrf() }}
+    <div class="grid2">
+      {{ m.field('Full name', 'full_name', form.get('full_name', '')) }}
+      {{ m.field('ID number', 'trainee_id', form.get('trainee_id', ''), hint='9 digits', attrs='pattern="[0-9]{9}" inputmode="numeric" maxlength="9"') }}
+      {{ m.field('Phone', 'phone_num', form.get('phone_num', ''), 'tel', attrs='maxlength="15"') }}
+      {{ m.field('Birth date', 'b_date', form.get('b_date', ''), 'date') }}
+      {{ m.field('Email', 'email', form.get('email', ''), 'email') }}
+      <span></span>
+      {{ m.field('Password', 'password', '', 'password', hint='At least 6 characters', attrs='autocomplete="new-password"') }}
+      {{ m.field('Repeat password', 'password2', '', 'password', attrs='autocomplete="new-password"') }}
+      {{ m.field('City', 'city', form.get('city', '')) }}
+      {{ m.field('Street', 'street', form.get('street', '')) }}
+      {{ m.field('House number', 'house_num', form.get('house_num', ''), 'number', attrs='min="1"') }}
+    </div>
+    <label class="check">
+      <input type="checkbox" name="h_declaration" {% if form.get('h_declaration') %}checked{% endif %}>
+      I declare that I am healthy and fit to exercise (health declaration). You can also sign it later from your account.
+    </label>
+    <button class="btn wide" type="submit">Register</button>
+  </form>
+  <p class="muted center">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+</div>
+{% endblock %}

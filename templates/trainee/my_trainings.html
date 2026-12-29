@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}My trainings{% endblock %}
+{% block content %}
+<h1>My trainings</h1>
+
+{% macro table(rows, with_cancel) %}
+<div class="table-wrap">
+<table class="table">
+  <tr><th>Date</th><th>Time</th><th>Training</th><th>Trainer</th><th>Paid</th><th>Status</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.t_date|longdate }}</td>
+    <td class="nowrap">{{ r.start.strftime('%H:%M') }} - {{ r.end.strftime('%H:%M') }}</td>
+    <td>{% if r.is_spec %}<strong>{{ r.type_name }}</strong> {{ m.badge('Special', 'special') }}{% else %}Regular training{% endif %}</td>
+    <td>{{ r.trainer_name }}</td>
+    <td>{% if r.my_charge and r.my_charge > 0 %}&#8362;{{ r.my_charge|money }}{% else %}<span class="muted">free</span>{% endif %}</td>
+    <td>{% if r.state == 'Upcoming' %}{{ m.badge('Upcoming', 'good') }}{% elif r.state == 'Cancelled' %}{{ m.badge('Cancelled', 'bad') }}{% else %}{{ m.badge('Done', 'muted') }}{% endif %}</td>
+    <td class="right">
+      {% if r.can_cancel %}
+      <form method="post" action="{{ url_for('cancel_registration') }}" onsubmit="return confirm('Cancel this registration?{% if r.my_charge and r.my_charge > 0 %} The payment will not be refunded.{% endif %}');">
+        {{ m.csrf() }}
+        <input type="hidden" name="slot_id" value="{{ r.slot_id }}">
+        <input type="hidden" name="t_date" value="{{ r.t_date.isoformat() }}">
+        <button class="btn small danger" type="submit">Cancel</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endmacro %}
+
+<h2>Upcoming</h2>
+{% if upcoming %}{{ table(upcoming, true) }}{% else %}
+<div class="card center"><p>You have no upcoming trainings. <a href="{{ url_for('schedule') }}">Book one</a>.</p></div>{% endif %}
+
+{% if others %}
+<h2>History</h2>
+{{ table(others, false) }}
+{% endif %}
+{% endblock %}

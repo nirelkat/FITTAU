@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Trainers{% endblock %}
+{% block content %}
+<h1>Trainers</h1>
+<div class="table-wrap">
+<table class="table">
+  <tr><th>Name</th><th>ID</th><th>Phone</th><th>Qualified for</th><th>Status</th><th></th></tr>
+  {% for t in trainers %}
+  <tr class="{{ '' if t.active else 'removed' }}">
+    <td><a href="{{ url_for('trainer', trainer_id=t.trainer_id) }}">{{ t.full_name }}</a></td>
+    <td>{{ t.trainer_id }}</td><td>{{ t.phone_num }}</td>
+    <td>{% for q in t.qualifications %}{{ m.badge(q, 'special') }} {% else %}<span class="muted">none</span>{% endfor %}</td>
+    <td>{% if t.active %}{{ m.badge('Active', 'good') }}{% else %}{{ m.badge('Removed ' ~ (t.remove_date|dmy), 'muted') }}{% endif %}</td>
+    <td class="right"><a class="btn small ghost" href="{{ url_for('trainer', trainer_id=t.trainer_id) }}">Manage</a></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+
+<h2>Add a trainer</h2>
+<div class="card">
+<form method="post">
+  {{ m.csrf() }}
+  <div class="grid2">
+    {{ m.field('Full name', 'full_name', form.get('full_name', '')) }}
+    {{ m.field('ID number', 'trainer_id', form.get('trainer_id', ''), hint='9 digits', attrs='pattern="[0-9]{9}" maxlength="9" inputmode="numeric"') }}
+    {{ m.field('Phone', 'phone_num', form.get('phone_num', ''), 'tel', attrs='maxlength="15"') }}
+    {{ m.field('Birth date', 'b_date', form.get('b_date', ''), 'date') }}
+  </div>
+  <p><strong>Qualified special trainings</strong></p>
+  <div class="checks">
+    {% for ty in types %}<label class="check"><input type="checkbox" name="qualifications" value="{{ ty.name }}"
+      {% if ty.name in form.getlist('qualifications') %}checked{% endif %}> {{ ty.name }}</label>{% endfor %}
+  </div>
+  <button class="btn" type="submit">Add trainer</button>
+</form>
+</div>
+{% endblock %}

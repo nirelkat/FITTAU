@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Confirm payment{% endblock %}
+{% block content %}
+<div class="narrow card">
+  <h2>Confirm your purchase</h2>
+  <dl class="details">
+    <dt>Plan</dt><dd>{{ plan.sub_name }} ({{ plan.dur_month }} month{{ 's' if plan.dur_month != 1 }})</dd>
+    <dt>Valid from</dt><dd>{{ period.start|dmy }}</dd>
+    <dt>Valid until</dt><dd>{{ period.last_day|dmy }}</dd>
+    <dt>To pay</dt><dd class="price">&#8362;{{ plan.price|money }}</dd>
+  </dl>
+  <p class="muted">This is a simulated payment - no card details are collected.</p>
+  <form method="post" action="{{ url_for('buy_subscription') }}" class="row">
+    {{ m.csrf() }}
+    <input type="hidden" name="sub_name" value="{{ plan.sub_name }}">
+    <input type="hidden" name="confirm" value="1">
+    <button class="btn" type="submit">Approve payment</button>
+    <a class="btn ghost" href="{{ url_for('subscription') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

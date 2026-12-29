@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ d.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('report_index') }}">&larr; All reports</a></p>
+<h1>{{ d.title }}</h1>
+<p class="muted">{{ d.about }}</p>
+<p class="small muted">Data up to {{ now.strftime('%d/%m/%Y %H:%M') }}.</p>
+
+{% if rows %}
+<div class="table-wrap">
+<table class="table">
+  <tr>{% for label, col, kind in d.columns %}<th class="{{ 'num' if kind in ('int', 'money', 'float') }}">{{ label }}</th>{% endfor %}
+      {% if d.bar %}<th></th>{% endif %}</tr>
+  {% for r in rows %}
+  <tr>
+    {% for label, col, kind in d.columns %}
+      <td class="{{ 'num' if kind in ('int', 'money', 'float') }}">
+        {%- if kind == 'money' %}&#8362;{{ r[col]|money }}
+        {%- elif kind == 'float' %}{{ '%.2f'|format(r[col]) }}
+        {%- elif kind == 'time' %}{{ r[col]|hm }}
+        {%- elif kind == 'date' %}{{ r[col]|longdate }}
+        {%- else %}{{ r[col] }}{% endif -%}
+      </td>
+    {% endfor %}
+    {% if d.bar %}<td class="barcell"><span class="bar"><span style="width: {{ (100 * (r[d.bar] or 0) / top) if top else 0 }}%"></span></span></td>{% endif %}
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<div class="card center"><p>No data yet for this report.</p></div>
+{% endif %}
+<p class="small muted">Other reports:
+  {% for key, r in reports.items() %}<a href="{{ url_for('report', key=key) }}">{{ r.title }}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}</p>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Training schedule{% endblock %}
+{% block content %}
+<div class="split">
+  <h1>Training schedule</h1>
+  <a class="btn" href="{{ url_for('new_training') }}">+ Schedule a training</a>
+</div>
+<form method="get" class="filters">
+  <label>From <input type="date" name="from" value="{{ date_from.isoformat() }}"></label>
+  <label>To <input type="date" name="to" value="{{ date_to.isoformat() }}"></label>
+  <button class="btn small" type="submit">Show</button>
+</form>
+{% if rows %}
+<div class="table-wrap">
+<table class="table training-table">
+  <tr><th>Date</th><th>Time</th><th>Training</th><th>Trainer</th><th>Registered</th><th></th></tr>
+  {% for r in rows %}
+  <tr class="{{ 'is-special' if r.is_spec else 'is-regular' }} {{ 'past' if not r.editable }}">
+    <td>{{ r.t_date|longdate }}</td>
+    <td class="nowrap">{{ r.start.strftime('%H:%M') }} - {{ r.end.strftime('%H:%M') }}</td>
+    <td>{% if r.is_spec %}<strong>{{ r.type_name }}</strong> {{ m.badge('Special', 'special') }}{% else %}Regular{% endif %}</td>
+    <td>{{ r.trainer_name }}</td>
+    <td>{{ r.taken }} / {{ r.capacity }}</td>
+    <td class="right">{% if r.editable %}<a class="btn small ghost" href="{{ url_for('edit_training', slot_id=r.slot_id, t_date=r.t_date.isoformat()) }}">Edit</a>
+      {% else %}<span class="muted small">{{ 'in progress / held' }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}<div class="card center"><p>No trainings in this period.</p></div>{% endif %}
+{% endblock %}

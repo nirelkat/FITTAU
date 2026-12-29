@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Edit training{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('manager_schedule', **{'from': t.t_date.isoformat(), 'to': t.t_date.isoformat()}) }}">&larr; Training schedule</a></p>
+<div class="narrow wide-form card">
+  <h2>{{ t.type_name if t.is_spec else 'Regular training' }}</h2>
+  <dl class="details">
+    <dt>When</dt><dd>{{ t.t_date|longdate }}, {{ t.start.strftime('%H:%M') }} - {{ t.end.strftime('%H:%M') }}</dd>
+    <dt>Registered</dt><dd>{{ t.taken }} / {{ t.capacity }}</dd>
+    <dt>Current trainer</dt><dd>{{ t.trainer_name }}</dd>
+  </dl>
+  {% if not editable %}
+    <div class="flash info">This training already started, so it can no longer be changed.</div>
+  {% else %}
+  <form method="post">
+    {{ m.csrf() }}
+    {% if t.is_spec %}
+    <label class="field"><span>Special training type</span>
+      <select name="type_name" id="type_name" {% if t.taken > 0 %}disabled{% endif %}>
+        {% for ty in types %}<option value="{{ ty.name }}" {% if ty.name == t.type_name %}selected{% endif %}>{{ ty.name }}</option>{% endfor %}
+      </select>
+      {% if t.taken > 0 %}<small>The type cannot change while the training has active registrations.</small>
+        <input type="hidden" name="type_name" value="{{ t.type_name }}">{% endif %}
+    </label>
+    {% endif %}
+    <label class="field"><span>Trainer</span>
+      <select name="trainer_id" id="trainer_id">
+        {% for tr in trainers %}<option value="{{ tr.trainer_id }}" {% if tr.trainer_id == t.trainer_id %}selected{% endif %}>{{ tr.full_name }}{% if not tr.active %} (removed){% endif %}</option>{% endfor %}
+      </select>
+      <small>Registered trainees stay registered when the trainer changes.</small></label>
+    <button class="btn wide" type="submit">Save changes</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if editable and t.is_spec %}
+<script>
+  const qualified = {{ qualified|tojson }};
+  const typeSelect = document.getElementById('type_name');
+  const trainerSelect = document.getElementById('trainer_id');
+  function refreshTrainers() {   // convenience only - the server validates again
+    const type = typeSelect.value;
+    for (const option of trainerSelect.options) {
+      option.hidden = !(qualified[option.value] || []).includes(type);
+    }
+    if (trainerSelect.selectedOptions[0].hidden) trainerSelect.value = '';
+  }
+  typeSelect.addEventListener('change', refreshTrainers);
+  refreshTrainers();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Extra payment{% endblock %}
+{% block content %}
+<div class="narrow card">
+  <h2>This registration needs an extra payment</h2>
+  <p>You already used your {{ config.FREE_SPECIAL_PER_MONTH }} free special trainings for {{ training.t_date.strftime('%B %Y') }}.</p>
+  <dl class="details">
+    <dt>Training</dt><dd>{{ training.type_name }} (difficulty {{ training.difficulty }})</dd>
+    <dt>When</dt><dd>{{ training.t_date|longdate }}, {{ training.start.strftime('%H:%M') }}</dd>
+    <dt>Trainer</dt><dd>{{ training.trainer_name }}</dd>
+    <dt>To pay</dt><dd class="price">&#8362;{{ price|money }}</dd>
+  </dl>
+  <p class="muted">The payment is simulated, and it is not refunded if you cancel the registration later.</p>
+  <form method="post" action="{{ url_for('register_training') }}" class="row">
+    {{ m.csrf() }}
+    <input type="hidden" name="slot_id" value="{{ training.slot_id }}">
+    <input type="hidden" name="t_date" value="{{ training.t_date.isoformat() }}">
+    <input type="hidden" name="confirmed_price" value="{{ price }}">
+    <button class="btn" type="submit">Approve payment and register</button>
+    <a class="btn ghost" href="{{ url_for('schedule') }}">Back</a>
+  </form>
+</div>
+{% endblock %}

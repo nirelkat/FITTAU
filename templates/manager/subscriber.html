@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ t.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('subscribers') }}">&larr; Subscribers</a></p>
+<h1>{{ t.full_name }} {{ m.state_badge(status.state) }}</h1>
+<div class="cards two">
+  <div class="card"><h3>Details</h3>
+    <dl class="details">
+      <dt>ID</dt><dd>{{ t.trainee_id }}</dd><dt>Email</dt><dd>{{ t.email }}</dd><dt>Phone</dt><dd>{{ t.phone_num }}</dd>
+      <dt>Birth date</dt><dd>{{ t.b_date|dmy }}</dd>
+      <dt>Address</dt><dd>{{ t.street }} {{ t.house_num }}, {{ t.city }}</dd>
+      <dt>Registered</dt><dd>{{ t.reg_date|dmy }}</dd>
+      <dt>Approved</dt><dd>{{ 'Yes' if t.manager_approval else 'No' }}</dd>
+      <dt>Health declaration</dt><dd>{{ 'Signed' if t.h_declaration else 'Not signed' }}</dd>
+    </dl>
+    {% if not t.manager_approval %}
+    <form method="post" action="{{ url_for('approve') }}">{{ m.csrf() }}
+      <input type="hidden" name="trainee_id" value="{{ t.trainee_id }}"><button class="btn" type="submit">Approve</button></form>
+    {% endif %}
+  </div>
+  <div class="card"><h3>Paid periods</h3>
+    {% if status.periods %}
+    <table class="table compact"><tr><th>Plan</th><th>From</th><th>To</th></tr>
+      {% for p in status.periods|reverse %}<tr><td>{{ p.plan }}</td><td>{{ p.start|dmy }}</td><td>{{ p.last_day|dmy }}</td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="muted">No purchases.</p>{% endif %}
+  </div>
+</div>
+
+<h2>Purchases</h2>
+{% if purchases %}<table class="table"><tr><th>Date</th><th>Plan</th><th>Paid</th></tr>
+  {% for p in purchases %}<tr><td>{{ p.date_time.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ p.sub_name }}</td><td>&#8362;{{ p.charge|money }}</td></tr>{% endfor %}
+</table>{% else %}<p class="muted">None.</p>{% endif %}
+
+<h2>Registrations</h2>
+{% if regs %}<div class="table-wrap"><table class="table"><tr><th>Date</th><th>Time</th><th>Training</th><th>Trainer</th><th>Paid</th><th>Status</th></tr>
+  {% for r in regs %}<tr><td>{{ r.t_date|longdate }}</td><td>{{ r.start.strftime('%H:%M') }}</td>
+    <td>{{ r.type_name if r.is_spec else 'Regular' }}</td><td>{{ r.trainer_name }}</td>
+    <td>{% if r.my_charge and r.my_charge > 0 %}&#8362;{{ r.my_charge|money }}{% else %}-{% endif %}</td>
+    <td>{% if r.my_canceled %}{{ m.badge('Cancelled', 'bad') }}{% elif r.start > now %}{{ m.badge('Upcoming', 'good') }}{% else %}{{ m.badge('Done', 'muted') }}{% endif %}</td></tr>{% endfor %}
+</table></div>{% else %}<p class="muted">None.</p>{% endif %}
+{% endblock %}

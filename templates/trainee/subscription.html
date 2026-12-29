@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Subscription{% endblock %}
+{% block content %}
+<h1>Subscription</h1>
+<div class="card">
+  <div class="split">
+    <div><h3>Status</h3><p class="big">{{ m.state_badge(status.state) }}</p>
+      {% if status.paid_until %}<p class="muted">Paid up to {{ status.paid_until|dmy }}.</p>{% endif %}
+      {% if not trainee.h_declaration %}<p class="muted">Remember to sign the health declaration on your account page.</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+<h2>Choose a plan</h2>
+{% if status.state == 'pending' %}
+  <div class="flash info">Your registration is waiting for manager approval. You will be able to buy a subscription after it is approved.</div>
+{% endif %}
+<div class="cards two">
+  {% for p in plans %}
+  <div class="card plan">
+    <h3>{{ p.sub_name }}</h3>
+    <p class="price">&#8362;{{ p.price|money }}</p>
+    <p class="muted">{{ p.dur_month }} month{{ 's' if p.dur_month != 1 }} of training</p>
+    <form method="post" action="{{ url_for('buy_subscription') }}">
+      {{ m.csrf() }}
+      <input type="hidden" name="sub_name" value="{{ p.sub_name }}">
+      <button class="btn wide" type="submit" {% if status.state == 'pending' %}disabled{% endif %}>Buy {{ p.sub_name|lower }} subscription</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted">A new subscription starts today, or right after your last paid period ends if you still have one.</p>
+
+<h2>My purchases</h2>
+{% if history %}
+<table class="table">
+  <tr><th>Date</th><th>Plan</th><th>Paid</th></tr>
+  {% for h in history %}<tr><td>{{ h.date_time.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ h.sub_name }}</td><td>&#8362;{{ h.charge|money }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="muted">No purchases yet.</p>{% endif %}
+{% endblock %}

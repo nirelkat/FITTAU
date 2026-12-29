@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero">
+  <img class="hero-logo" src="{{ url_for('static', filename='logo.png') }}" alt="{{ studio }}">
+  <h1>Train smarter at {{ studio }}</h1>
+  <p>Buy a membership, see the weekly schedule with the free places, and book your trainings in a few clicks.</p>
+  <p>
+    <a class="btn" href="{{ url_for('register') }}">Join the studio</a>
+    <a class="btn ghost" href="{{ url_for('login') }}">Log in</a>
+  </p>
+</section>
+<section class="cards three">
+  <div class="card"><h3>Monthly or yearly</h3><p>Two membership plans - pay once and train for the whole period.</p></div>
+  <div class="card"><h3>Regular and special trainings</h3><p>Up to 3 regular trainings a week and 2 free special trainings a month.</p></div>
+  <div class="card"><h3>Book 14 days ahead</h3><p>See the free places of every training and cancel whenever you need.</p></div>
+</section>
+{% endblock %}

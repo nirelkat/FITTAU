@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ t.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('trainers') }}">&larr; Trainers</a></p>
+<h1>{{ t.full_name }} {% if t.active %}{{ m.badge('Active', 'good') }}{% else %}{{ m.badge('Removed ' ~ (t.remove_date|dmy), 'muted') }}{% endif %}</h1>
+<div class="cards two">
+  <div class="card"><h3>Details</h3>
+    <dl class="details"><dt>ID</dt><dd>{{ t.trainer_id }}</dd><dt>Phone</dt><dd>{{ t.phone_num }}</dd><dt>Birth date</dt><dd>{{ t.b_date|dmy }}</dd></dl>
+    {% if t.active %}
+    <form method="post" onsubmit="return confirm('Remove {{ t.full_name }} from the studio? He or she will not be assignable to new trainings.');">
+      {{ m.csrf() }}<input type="hidden" name="action" value="remove">
+      <button class="btn danger" type="submit">Remove trainer</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card"><h3>Qualifications</h3>
+    <form method="post">
+      {{ m.csrf() }}<input type="hidden" name="action" value="qualifications">
+      <div class="checks">
+      {% for ty in types %}<label class="check"><input type="checkbox" name="qualifications" value="{{ ty.name }}"
+        {% if ty.name in t.qualifications %}checked{% endif %}> {{ ty.name }}</label>{% endfor %}
+      </div>
+      <p class="muted small">A qualification cannot be removed while the trainer is assigned to a future training of that type.</p>
+      <button class="btn" type="submit">Save qualifications</button>
+    </form>
+  </div>
+</div>
+
+<h2>Upcoming trainings (next 60 days)</h2>
+{% if upcoming %}
+<table class="table"><tr><th>Date</th><th>Time</th><th>Training</th><th></th></tr>
+  {% for r in upcoming %}<tr><td>{{ r.t_date|longdate }}</td><td>{{ r.start.strftime('%H:%M') }}</td>
+    <td>{{ r.type_name if r.is_spec else 'Regular' }}</td>
+    <td class="right"><a class="btn small ghost" href="{{ url_for('edit_training', slot_id=r.slot_id, t_date=r.t_date.isoformat()) }}">Replace trainer</a></td></tr>{% endfor %}
+</table>
+{% else %}<p class="muted">No upcoming trainings assigned.</p>{% endif %}
+{% endblock %}

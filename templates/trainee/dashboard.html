@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<h1>Hello, {{ trainee.full_name.split(' ')[0] }}</h1>
+
+<div class="card status-card {{ 'ok' if status.active else 'attention' }}">
+  <div class="split">
+    <div>
+      <h3>Subscription status</h3>
+      <p class="big">{{ m.state_badge(status.state) }}</p>
+      {% if status.active %}
+        <p>Current period: <strong>{{ status.current.start|dmy }}</strong> to <strong>{{ status.current.last_day|dmy }}</strong>
+           ({{ status.current.plan }}).</p>
+        {% if status.upcoming %}<p class="muted">Already paid ahead: {% for p in status.upcoming %}{{ p.plan }} {{ p.start|dmy }} - {{ p.last_day|dmy }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      {% else %}
+        <p>{{ reason }}</p>
+        {% if status.upcoming %}<p class="muted">Your next paid period starts on {{ status.upcoming[0].start|dmy }}.</p>{% endif %}
+      {% endif %}
+    </div>
+    <div class="actions">
+      {% if status.state == 'pending' %}
+        <p class="muted">Purchases open after a manager approves your account.</p>
+      {% else %}
+        <a class="btn" href="{{ url_for('subscription') }}">{{ 'Extend subscription' if status.active else 'Buy a subscription' }}</a>
+      {% endif %}
+      {% if status.active %}<a class="btn ghost" href="{{ url_for('schedule') }}">Book a training</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="cards two">
+  <div class="card">
+    <h3>Health declaration</h3>
+    {% if trainee.h_declaration %}
+      <p>{{ m.badge('Signed', 'good') }}</p>
+    {% else %}
+      <p>{{ m.badge('Not signed', 'warn') }} A signed declaration is required for an active subscription.</p>
+      <form method="post" action="{{ url_for('sign_declaration') }}">
+        {{ m.csrf() }}
+        <label class="check"><input type="checkbox" required> I declare that I am healthy and fit to exercise.</label>
+        <button class="btn" type="submit">Sign the declaration</button>
+      </form>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h3>My details</h3>
+    <dl class="details">
+      <dt>ID</dt><dd>{{ trainee.trainee_id }}</dd>
+      <dt>Email</dt><dd>{{ trainee.email }}</dd>
+      <dt>Phone</dt><dd>{{ trainee.phone_num }}</dd>
+      <dt>Address</dt><dd>{{ trainee.street }} {{ trainee.house_num }}, {{ trainee.city }}</dd>
+      <dt>Member since</dt><dd>{{ trainee.reg_date|dmy }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

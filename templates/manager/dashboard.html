@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Manager dashboard{% endblock %}
+{% block content %}
+<h1>Manager dashboard</h1>
+
+{% if k.pending_approval %}
+<div class="flash info">{{ k.pending_approval }} user{{ 's' if k.pending_approval != 1 }} waiting for approval.
+  <a href="{{ url_for('approvals') }}">Review now</a></div>
+{% endif %}
+
+<div class="cards four">
+  <div class="card kpi"><span class="num">{{ k.active_subscribers }}</span><span>Active subscribers</span></div>
+  <div class="card kpi"><span class="num">{{ k.inactive_subscribers }}</span><span>Inactive subscribers</span></div>
+  <div class="card kpi"><span class="num">{{ k.pending_approval }}</span><span>Waiting for approval</span></div>
+  <div class="card kpi"><span class="num">{{ k.fill_all }}%</span><span>Average occupancy (held trainings)</span></div>
+  <div class="card kpi"><span class="num">{{ k.active_regs }}</span><span>Active registrations</span></div>
+  <div class="card kpi"><span class="num">{{ k.cancelled_regs }}</span><span>Cancelled registrations</span></div>
+  <div class="card kpi"><span class="num">&#8362;{{ k.subscription_revenue|money }}</span><span>Subscription revenue</span></div>
+  <div class="card kpi"><span class="num">&#8362;{{ k.extra_revenue|money }}</span><span>Extra payments (special)</span></div>
+</div>
+
+<h2>Management</h2>
+<div class="cards three">
+  <a class="card link" href="{{ url_for('approvals') }}"><h3>Approve users</h3><p>New trainees wait for your approval.</p></a>
+  <a class="card link" href="{{ url_for('subscribers') }}"><h3>Subscribers</h3><p>Status and history of every trainee.</p></a>
+  <a class="card link" href="{{ url_for('manager_schedule') }}"><h3>Training schedule</h3><p>View, add trainings and replace trainers.</p></a>
+  <a class="card link" href="{{ url_for('trainers') }}"><h3>Trainers</h3><p>Add, remove and update qualifications.</p></a>
+  <a class="card link" href="{{ url_for('types') }}"><h3>Special training types</h3><p>Create types, set difficulty, capacity and price.</p></a>
+  <a class="card link" href="{{ url_for('prices') }}"><h3>Subscription prices</h3><p>Update the monthly and yearly prices.</p></a>
+</div>
+
+<h2>Reports</h2>
+<div class="cards three">
+  <a class="card link" href="{{ url_for('report_index') }}"><h3>All reports</h3><p>Occupancy, age groups, trainers, entitlement, daily summary and revenue.</p></a>
+</div>
+{% endblock %}

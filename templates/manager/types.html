@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Special training types{% endblock %}
+{% block content %}
+<h1>Special training types</h1>
+<div class="table-wrap">
+<table class="table">
+  <tr><th>Name</th><th>Difficulty (1-5)</th><th>Max participants (1-20)</th><th>Extra price (&#8362;)</th><th>Qualified trainers</th><th></th></tr>
+  {% for ty in types %}
+  <tr>
+    <td>
+      <form method="post" id="type-{{ loop.index }}">
+        {{ m.csrf() }}<input type="hidden" name="name" value="{{ ty.name }}"><input type="hidden" name="action" value="update">
+      </form>
+      <strong>{{ ty.name }}</strong>
+    </td>
+    <td><input class="short" form="type-{{ loop.index }}" type="number" name="difficulty" min="1" max="5" value="{{ ty.difficulty }}" required></td>
+    <td><input class="short" form="type-{{ loop.index }}" type="number" name="max_p" min="1" max="20" value="{{ ty.max_p }}" required></td>
+    <td><input class="short" form="type-{{ loop.index }}" type="number" name="price" min="0.01" step="0.01" value="{{ ty.price }}" required></td>
+    <td>{{ ty.trainers }}{% if ty.trainers == 0 %} <span class="badge warn">cannot be scheduled</span>{% endif %}</td>
+    <td class="right"><button class="btn small" form="type-{{ loop.index }}" type="submit">Save</button></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+<p class="muted small">A new price applies to future registrations only - payments that were already made do not change.</p>
+
+<h2>Create a type</h2>
+<div class="card"><form method="post">
+  {{ m.csrf() }}<input type="hidden" name="action" value="create">
+  <div class="grid4">
+    {{ m.field('Name', 'name', '') }}
+    {{ m.field('Difficulty (1-5)', 'difficulty', '3', 'number', attrs='min="1" max="5"') }}
+    {{ m.field('Max participants (1-20)', 'max_p', '15', 'number', attrs='min="1" max="20"') }}
+    {{ m.field('Extra price (&#8362;)'|safe, 'price', '', 'number', attrs='min="0.01" step="0.01"') }}
+  </div>
+  <button class="btn" type="submit">Create type</button>
+</form></div>
+{% endblock %}

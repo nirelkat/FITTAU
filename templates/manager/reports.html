@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Management reports</h1>
+<p class="muted">All numbers are live from the database. Trainings count as held once they started; cancelled registrations are not participants.</p>
+
+<h2>Business overview</h2>
+<div class="cards four">
+  <div class="card kpi"><span class="num">{{ k.active_subscribers }}</span><span>Active subscribers</span></div>
+  <div class="card kpi"><span class="num">{{ k.inactive_subscribers }}</span><span>Inactive subscribers</span></div>
+  <div class="card kpi"><span class="num">{{ k.pending_approval }}</span><span>Waiting for approval</span></div>
+  <div class="card kpi"><span class="num">{{ k.held_trainings }}</span><span>Trainings held</span></div>
+  <div class="card kpi"><span class="num">{{ k.active_regs }}</span><span>Active registrations</span></div>
+  <div class="card kpi"><span class="num">{{ k.cancelled_regs }}</span><span>Cancelled registrations</span></div>
+  <div class="card kpi"><span class="num">&#8362;{{ k.subscription_revenue|money }}</span><span>Subscription revenue ({{ k.subscription_purchases }} purchases)</span></div>
+  <div class="card kpi"><span class="num">&#8362;{{ k.extra_revenue|money }}</span><span>Extra payments for special trainings</span></div>
+</div>
+
+<div class="cards two">
+  <div class="card">
+    <h3>Occupancy of held trainings</h3>
+    {% for label, v in (('Regular', k.fill_regular), ('Special', k.fill_special), ('All', k.fill_all)) %}
+    <div class="barrow"><span class="barlabel">{{ label }}</span>
+      <span class="bar"><span style="width: {{ v }}%"></span></span><span class="barvalue">{{ v }}%</span></div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h3>Subscription revenue by plan</h3>
+    <table class="table compact"><tr><th>Plan</th><th>Purchases</th><th>Revenue</th></tr>
+      {% for p in k.plans %}<tr><td>{{ p.sub_name }}</td><td>{{ p.purchases }}</td><td>&#8362;{{ p.revenue|money }}</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<h2>Detailed reports</h2>
+<div class="cards three">
+  {% for key, r in reports.items() %}
+  <a class="card link" href="{{ url_for('report', key=key) }}"><h3>{{ r.title }}</h3><p>{{ r.about }}</p></a>
+  {% endfor %}
+</div>
+{% endblock %}

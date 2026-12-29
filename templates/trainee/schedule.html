@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+<h1>Training schedule</h1>
+<p class="muted">Trainings you can register to now: until {{ window_end.strftime('%d/%m/%Y %H:%M') }} (the next {{ config.REGISTRATION_WINDOW_DAYS }} days).
+  Regular: up to {{ config.MAX_REGULAR_PER_WEEK }} a week. Special: {{ config.FREE_SPECIAL_PER_MONTH }} free a month, then an extra payment.</p>
+
+{% for day, items in days.items() %}
+<h2 class="day">{{ day|longdate }}</h2>
+<div class="table-wrap">
+<table class="table training-table">
+  <tr><th>Time</th><th>Training</th><th>Trainer</th><th>Free places</th><th>Notes</th><th></th></tr>
+  {% for t in items %}
+  <tr class="{{ 'is-special' if t.is_spec else 'is-regular' }} {{ 'mine' if t.my_state == 'registered' }}">
+    <td class="nowrap">{{ t.start.strftime('%H:%M') }} - {{ t.end.strftime('%H:%M') }}</td>
+    <td>
+      {% if t.is_spec %}<strong>{{ t.type_name }}</strong> {{ m.badge('Special', 'special') }}
+        <div class="small">Difficulty {{ m.stars(t.difficulty) }}</div>
+      {% else %}<strong>Regular training</strong>{% endif %}
+    </td>
+    <td>{{ t.trainer_name }}</td>
+    <td class="nowrap"><span class="free {{ 'low' if t.free <= 3 }} {{ 'none' if t.free <= 0 }}">{{ t.free if t.free > 0 else 0 }}</span> <small>of {{ t.capacity }}</small></td>
+    <td class="small">{{ t.note }}</td>
+    <td class="right">
+      {% if t.can_register %}
+      <form method="post" action="{{ url_for('register_training') }}">
+        {{ m.csrf() }}
+        <input type="hidden" name="slot_id" value="{{ t.slot_id }}">
+        <input type="hidden" name="t_date" value="{{ t.t_date.isoformat() }}">
+        <button class="btn small" type="submit">Register</button>
+      </form>
+      {% elif t.my_state == 'registered' %}{{ m.badge('Registered', 'good') }}{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<div class="card center"><p>No trainings are scheduled in the registration window yet.</p></div>
+{% endfor %}
+{% endblock %}

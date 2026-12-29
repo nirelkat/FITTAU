@@ -198,7 +198,7 @@ def schedule():
         t["note"], t["can_register"] = describe_for_trainee(t, full_weeks, free_used)
     # filters (GET parameters) - applied after the quota notes, which need the whole window
     f = {"kind": request.args.get("kind", ""), "type": request.args.get("type", ""),
-         "trainer": request.args.get("trainer", type=int), "day": request.args.get("day", type=int),
+         "trainer": request.args.get("trainer", ""), "day": request.args.get("day", type=int),
          "time": request.args.get("time", ""), "open": request.args.get("open") == "1"}
     options = {"types": sorted({t["type_name"] for t in rows if t["is_spec"]}),
                "trainers": sorted({(t["trainer_name"], t["trainer_id"]) for t in rows})}

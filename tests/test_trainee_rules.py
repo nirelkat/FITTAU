@@ -265,3 +265,19 @@ def test_schedule_filters(member):
     # nothing matches -> a clear message, not an error
     none = member.get("/trainee/schedule?kind=regular&type=Yoga").data.decode()
     assert "No trainings match these filters" in none
+
+
+def test_schedule_trainer_filter(member):
+    """Trainer ids are 9-digit strings (VARCHAR) - filtering by one must keep his trainings."""
+    import re
+    page = member.get("/trainee/schedule").data.decode()
+    options = re.findall(r'<option value="(\d{9})"[^>]*>([^<]+)</option>', page)
+    assert options, "the trainer drop-down should list trainers"
+    trainer_id, name = options[0]
+    filtered = member.get("/trainee/schedule?trainer=" + trainer_id).data.decode()
+    assert "No trainings match these filters" not in filtered
+    assert name in filtered
+    # every other trainer's name is absent from the table
+    for _, other in options[1:]:
+        if other != name:
+            assert "<td>%s</td>" % other not in filtered

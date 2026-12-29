@@ -27,7 +27,7 @@ FROM(
 		WHEN TIMESTAMPDIFF(YEAR, b_date, CURDATE()) <= 45 THEN '36_to_45'
 		WHEN TIMESTAMPDIFF(YEAR, b_date, CURDATE()) <= 55 THEN '46_to_55' 
 	ELSE 'over_55' END AS group_age
-	FROM trainees) AS AG
+	FROM Trainees) AS AG
 JOIN Trainings_Register AS TR ON AG.trainee_id = TR.trainee_id
 JOIN Weekly_Time_Slot AS WTS ON WTS.slot_id = TR.slot_id
 WHERE TR.is_canceled = FALSE AND TIMESTAMP(TR.t_date, WTS.start_time) < NOW()
@@ -41,7 +41,7 @@ SELECT TR.trainer_id, TR.full_name,
 FROM (
     SELECT T.slot_id, T.t_date, T.trainer_id, WTS.is_spec,
            COUNT(T_REG.trainee_id) AS regs
-    FROM trainings AS T
+    FROM Trainings AS T
     JOIN Weekly_Time_Slot AS WTS ON WTS.slot_id = T.slot_id
     LEFT JOIN Trainings_Register AS T_REG
            ON T_REG.slot_id = T.slot_id AND T_REG.t_date = T.t_date AND T_REG.is_canceled = FALSE

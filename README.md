@@ -22,7 +22,6 @@ Test accounts (from `sql/data_insert.sql`; every password is the user's first na
 | `templates/`, `static/` | Jinja2 pages, CSS, logo |
 | `tests/` | pytest suite (runs on a SQLite copy of the schema + seed, no MySQL needed) |
 | `sql/query.sql` | the five Part A report queries (the site runs the same queries with a parameter for "now" instead of `NOW()`) |
-| `tools/generate_fittau_seed.py` | regenerates `sql/data_insert.sql` (pass the reference date as argument) |
 
 ## Assumptions
 - Training duration is 60 minutes for every training (the schema stores only the start time).

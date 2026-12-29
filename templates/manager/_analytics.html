@@ -1,0 +1,79 @@
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-icon">
+{% if name == 'dashboard' %}<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>
+{% elif name == 'users' %}<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/>
+{% elif name == 'check' %}<circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16 9"/>
+{% elif name == 'calendar' %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h2m4 0h2"/>
+{% elif name == 'trainer' %}<path d="M6 5H3v14h3m12-14h3v14h-3M6 8h3v8H6zm9 0h3v8h-3zM9 12h6"/>
+{% elif name == 'spark' %}<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>
+{% elif name == 'money' %}<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/>
+{% elif name == 'reports' %}<path d="M4 4v16h16M8 15v-4m4 4V7m4 8V4"/>
+{% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>
+{% elif name == 'cancel' %}<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>
+{% elif name == 'arrow' %}<path d="M4 12h15m-6-6 6 6-6 6"/>
+{% elif name == 'account' %}<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
+{% else %}<path d="M4 12h16m-8-8v16"/>{% endif %}
+</svg>
+{%- endmacro %}
+{% macro kpi(value, label, symbol, tone='purple') -%}
+<div class="card kpi tone-{{ tone }}"><div class="metric-icon">{{ icon(symbol) }}</div><span class="num">{{ value }}</span><span>{{ label }}</span></div>
+{%- endmacro %}
+{% macro tile(title, description, href, symbol, action='Open') -%}
+<a class="card link action-tile" href="{{ href }}">
+  <div class="tile-icon">{{ icon(symbol) }}</div>
+  <h3>{{ title }}</h3><p>{{ description }}</p>
+  <span class="tile-action">{{ action }} {{ icon('arrow') }}</span>
+</a>
+{%- endmacro %}
+{% macro chart_row(label, first, total_max, second=none, money=false, sublabel='') -%}
+<div class="chart-row">
+  <div class="chart-label">{{ label }}{% if sublabel %}<small>{{ sublabel }}</small>{% endif %}</div>
+  <div class="chart-tracks">
+    <div class="chart-track" title="{{ first|money if money else first }}">
+      <span class="chart-fill primary" style="width: {{ (first|float / total_max|float * 100) if total_max else 0 }}%"></span>
+      <span class="chart-number">{{ '₪' ~ (first|money) if money else first }}</span>
+    </div>
+    {% if second is not none %}
+    <div class="chart-track" title="{{ second|money if money else second }}">
+      <span class="chart-fill secondary" style="width: {{ (second|float / total_max|float * 100) if total_max else 0 }}%"></span>
+      <span class="chart-number">{{ '₪' ~ (second|money) if money else second }}</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{%- endmacro %}
+{% macro legend(first, second=none) -%}
+<div class="chart-legend"><span><i></i>{{ first }}</span>{% if second %}<span><i class="secondary"></i>{{ second }}</span>{% endif %}</div>
+{%- endmacro %}
+
+{# vertical columns: items = [(label, first, second)], stacked; money formats the numbers #}
+{% macro columns(items, first_name, second_name=none, money=false) -%}
+{% set ns = namespace(top=0) %}
+{% for label, a, b in items %}{% set ns.top = [ns.top, ((a or 0)|float) + ((b or 0)|float)]|max %}{% endfor %}
+<div class="legend"><span><i class="s1"></i>{{ first_name }}</span>{% if second_name %}<span><i class="s2"></i>{{ second_name }}</span>{% endif %}</div>
+<div class="columns" role="img" aria-label="{{ first_name }}{% if second_name %} and {{ second_name }}{% endif %} by period">
+  {% for label, a, b in items %}
+  {% set total = ((a or 0)|float) + ((b or 0)|float) %}
+  <div class="column">
+    <div class="column-plot">
+      <span class="column-total" style="bottom: calc({{ (100 * total / ns.top) if ns.top else 0 }}% + 5px)">{{ '₪' if money }}{{ '{:,.0f}'.format(total) }}</span>
+      <span class="seg s1" style="height: {{ (100 * (a or 0)|float / ns.top) if ns.top else 0 }}%" title="{{ first_name }}: {{ '{:,.0f}'.format((a or 0)|float) }}"></span>
+      <span class="seg s2" style="bottom: {{ (100 * (a or 0)|float / ns.top) if ns.top else 0 }}%; height: {{ (100 * (b or 0)|float / ns.top) if ns.top else 0 }}%" title="{{ second_name }}: {{ '{:,.0f}'.format((b or 0)|float) }}"></span>
+    </div>
+    <span class="column-label">{{ label }}</span>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+{# horizontal stacked rows: segments = [(value, css class, name)] #}
+{% macro hrow(label, sublabel, segments, scale_top, end_text) -%}
+<div class="hrow">
+  <div class="hrow-label">{{ label }}{% if sublabel %}<small>{{ sublabel }}</small>{% endif %}</div>
+  <div class="hrow-track">
+    <div class="hrow-bar" style="width: {{ (100 * ((segments|map(attribute=0)|map('float')|sum)) / (scale_top|float)) if scale_top else 0 }}%">
+      {% for value, cls, name in segments %}{% if value %}<span class="{{ cls }}" style="flex: {{ value|float }}" title="{{ name }}: {{ value }}">{{ value|int if (value|float) >= (scale_top|float * 0.06) }}</span>{% endif %}{% endfor %}
+    </div>
+  </div>
+  <div class="hrow-end">{{ end_text }}</div>
+</div>
+{%- endmacro %}

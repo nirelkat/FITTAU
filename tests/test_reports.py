@@ -64,3 +64,20 @@ def test_revenue_report(app):
     assert abs(sum(r["sub_revenue"] for r in rows) - k["subscription_revenue"]) < 0.01
     assert abs(sum(r["extra_revenue"] for r in rows) - k["extra_revenue"]) < 0.01
     assert k["active_subscribers"] == 50 and k["pending_approval"] == 4
+
+
+def test_report_pages_render_with_decimal_numbers(admin, monkeypatch):
+    """MySQL returns SUM() as Decimal; the report pages must not choke on it (Decimal * float fails)."""
+    from decimal import Decimal
+    import reports
+
+    def wrap(loader):
+        def load(now):
+            return [{k: (Decimal(v) if isinstance(v, int) and not isinstance(v, bool) else v) for k, v in r.items()}
+                    for r in loader(now)]
+        return load
+    for key in reports.REPORTS:
+        monkeypatch.setitem(reports.REPORTS[key], "load", wrap(reports.REPORTS[key]["load"]))
+    for key in reports.REPORTS:
+        response = admin.get("/manager/reports/%s" % key)
+        assert response.status_code == 200, key

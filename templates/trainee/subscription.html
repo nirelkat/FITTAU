@@ -3,13 +3,10 @@
 {% block title %}Subscription{% endblock %}
 {% block content %}
 <h1>Subscription</h1>
-<div class="card">
-  <div class="split">
-    <div><h3>Status</h3><p class="big">{{ m.state_badge(status.state) }}</p>
-      {% if status.paid_until %}<p class="muted">Paid up to {{ status.paid_until|dmy }}.</p>{% endif %}
-      {% if not trainee.h_declaration %}<p class="muted">Remember to sign the health declaration on your account page.</p>{% endif %}
-    </div>
-  </div>
+<div class="card status-strip">
+  <span class="strip-label">Status</span>{{ m.state_badge(status.state) }}
+  {% if status.paid_until %}<span class="muted">Paid up to {{ status.paid_until|dmy }}.</span>{% endif %}
+  {% if not trainee.h_declaration %}<span class="muted">Remember to sign the health declaration on your <a href="{{ url_for('trainee_dashboard') }}">account page</a>.</span>{% endif %}
 </div>
 
 <h2>Choose a plan</h2>

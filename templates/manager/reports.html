@@ -1,51 +1,50 @@
 {% extends "base.html" %}
+{% import "manager/_analytics.html" as ui %}
 {% block title %}Reports{% endblock %}
 {% block content %}
-<h1>Management reports</h1>
-<p class="lede">All numbers come live from the database. A training counts as held once it has started, and cancelled registrations are not participants.</p>
-
-<div class="overview">
-  <div class="ov-col">
-    <h2>Subscribers</h2>
-    <div class="stat lead"><span class="num">{{ k.active_subscribers }}</span><span>Active subscribers</span></div>
-    <div class="stat"><span class="num">{{ k.inactive_subscribers }}</span><span>Inactive subscribers</span></div>
-    <div class="stat"><span class="num">{{ k.pending_approval }}</span><span>Waiting for approval</span></div>
-  </div>
-
-  <div class="ov-col">
-    <h2>Trainings</h2>
-    <div class="stat lead"><span class="num">{{ k.held_trainings }}</span><span>Trainings held</span></div>
-    <div class="stat"><span class="num">{{ k.active_regs }}</span><span>Active registrations</span></div>
-    <div class="stat"><span class="num">{{ k.cancelled_regs }}</span><span>Cancelled registrations</span></div>
-    <div style="margin-top:.8rem">
-      <div class="small muted">Average occupancy of held trainings</div>
-      {% for label, v in (('Regular', k.fill_regular), ('Special', k.fill_special), ('All', k.fill_all)) %}
-      <div class="barrow"><span class="barlabel">{{ label }}</span>
-        <span class="bar"><span style="width: {{ v }}%"></span></span><span class="barvalue">{{ v }}%</span></div>
-      {% endfor %}
-    </div>
-  </div>
-
-  <div class="ov-col">
-    <h2>Revenue</h2>
-    <div class="stat lead stacked"><span class="num">&#8362;{{ k.subscription_revenue|money }}</span><span>Subscriptions ({{ k.subscription_purchases }} purchases)</span></div>
-    <div class="stat stacked"><span class="num">&#8362;{{ k.extra_revenue|money }}</span><span>Extra payments for special trainings</span></div>
-    {% set plan_total = k.plans|map(attribute='revenue')|map('float')|sum %}
-    {% if plan_total %}
-    <div class="share" title="Share of subscription revenue by plan">
-      {% for p in k.plans %}<span style="width: {{ 100 * (p.revenue|float) / plan_total }}%"></span>{% endfor %}
-    </div>
-    <ul class="plan-list">
-      {% for p in k.plans %}<li><span class="dot"></span>{{ p.sub_name }} <span class="muted">({{ p.purchases }})</span><span class="amount">&#8362;{{ p.revenue|money }}</span></li>{% endfor %}
-    </ul>
-    {% endif %}
-  </div>
+<div class="page-heading report-heading">
+  <div><h1>Management reports</h1><p class="muted">All numbers are live from the database. Trainings count as held once they started; cancelled registrations are not participants.</p></div>
+  <div class="date-chip">{{ ui.icon('calendar') }} {{ now_text.strftime('%d/%m/%Y %H:%M') }}</div>
 </div>
-
-<h2>Detailed reports</h2>
-<div class="report-links">
+<div class="section-heading"><h2>Business overview</h2></div>
+<div class="cards four metrics-grid">
+  {{ ui.kpi(k.active_subscribers, 'Active subscribers', 'users', 'green') }}
+  {{ ui.kpi(k.inactive_subscribers, 'Inactive subscribers', 'account', 'neutral') }}
+  {{ ui.kpi(k.pending_approval, 'Waiting for approval', 'clock', 'amber') }}
+  {{ ui.kpi(k.held_trainings, 'Trainings held', 'calendar') }}
+  {{ ui.kpi(k.active_regs, 'Active registrations', 'check', 'green') }}
+  {{ ui.kpi(k.cancelled_regs, 'Cancelled registrations', 'cancel', 'rose') }}
+  {{ ui.kpi('₪' ~ (k.subscription_revenue|money), 'Subscription revenue (' ~ k.subscription_purchases ~ ' purchases)', 'money') }}
+  {{ ui.kpi('₪' ~ (k.extra_revenue|money), 'Extra payments for special trainings', 'spark') }}
+</div>
+<div class="cards two report-summary">
+  <section class="card analytics-panel">
+    <div class="panel-heading"><div><h3>Occupancy of held trainings</h3><p>Average capacity filled</p></div><span class="tile-icon">{{ ui.icon('reports') }}</span></div>
+    <div class="occupancy-overview">
+      <div class="occupancy-ring" style="--percent: {{ k.fill_all if k.fill_all <= 100 else 100 }}%">
+        <div><strong>{{ k.fill_all }}%</strong><small>All trainings</small></div>
+      </div>
+      <div class="occupancy-breakdown">
+        {% for label, v in (('Regular', k.fill_regular), ('Special', k.fill_special), ('All', k.fill_all)) %}
+        <div class="occupancy-line"><div><span>{{ label }}</span><strong>{{ v }}%</strong></div><span class="bar"><span style="width: {{ v }}%"></span></span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  <section class="card analytics-panel">
+    <div class="panel-heading"><div><h3>Subscription revenue by plan</h3><p>Purchases and amount received</p></div><span class="tile-icon">{{ ui.icon('money') }}</span></div>
+    <div class="table-wrap plan-breakdown">
+      <table class="table compact"><thead><tr><th>Plan</th><th class="num">Purchases</th><th class="num">Revenue</th></tr></thead><tbody>
+      {% for p in k.plans %}<tr><td>{{ p.sub_name }}</td><td class="num">{{ p.purchases }}</td><td class="num">₪{{ p.revenue|money }}</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </section>
+</div>
+<div class="section-heading"><h2>Detailed reports</h2></div>
+<div class="cards three report-tiles">
+  {% set icons = {'occupancy':'reports','age':'users','trainers':'trainer','entitlement':'spark','daily':'calendar','revenue':'money'} %}
   {% for key, r in reports.items() %}
-  <a href="{{ url_for('report', key=key) }}"><strong>{{ r.title }}</strong><span>{{ r.about }}</span></a>
+  {{ ui.tile(r.title, r.about, url_for('report', key=key), icons[key], 'View report') }}
   {% endfor %}
 </div>
 {% endblock %}

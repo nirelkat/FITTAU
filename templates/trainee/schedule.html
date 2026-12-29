@@ -6,7 +6,7 @@
 <p class="muted">Trainings you can register to now: until {{ window_end.strftime('%d/%m/%Y %H:%M') }} (the next {{ config.REGISTRATION_WINDOW_DAYS }} days).
   Regular: up to {{ config.MAX_REGULAR_PER_WEEK }} a week. Special: {{ config.FREE_SPECIAL_PER_MONTH }} free a month, then an extra payment.</p>
 
-<form method="get" class="filter-panel">
+<form method="get" class="card filter-panel">
   <label>Training
     <select name="kind">
       <option value="">All trainings</option>
@@ -41,7 +41,7 @@
     {% if filtered %}<a class="btn small ghost" href="{{ url_for('schedule') }}">Clear filters</a>{% endif %}
   </div>
 </form>
-{% if filtered %}<p class="small muted">Showing {{ shown }} of {{ total }} trainings.</p>{% endif %}
+{% if filtered %}<p class="filter-note">Showing {{ shown }} of {{ total }} trainings.</p>{% endif %}
 
 {% for day, items in days.items() %}
 <h2 class="day">{{ day|longdate }}</h2>

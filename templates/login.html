@@ -2,7 +2,8 @@
 {% import "macros.html" as m %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<div class="narrow card">
+<div class="narrow card login-card">
+  <img class="login-logo" src="{{ url_for('static', filename='logo.png') }}" alt="{{ studio }}">
   <h2>Log in</h2>
   <form method="post">
     {{ m.csrf() }}

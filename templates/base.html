@@ -6,31 +6,19 @@
   <title>{% block title %}{{ studio }}{% endblock %} - {{ studio }}</title>
   <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{{ 'app-layout' if role else 'public-layout' }}">
+{% from "manager/_analytics.html" import icon %}
+{% macro navlink(endpoint, label, symbol, related=()) -%}
+<a href="{{ url_for(endpoint) }}" class="{{ 'active' if request.endpoint == endpoint or request.endpoint in related else '' }}"{% if request.endpoint == endpoint or request.endpoint in related %} aria-current="page"{% endif %}>{{ icon(symbol) }}<span>{{ label }}</span></a>
+{%- endmacro %}
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="{{ studio }}"></a>
-    <nav>
-      {% set ep = request.endpoint %}
-      {% if role == 'trainee' %}
-        <a {% if ep == 'trainee_dashboard' %}class="on"{% endif %} href="{{ url_for('trainee_dashboard') }}">My account</a>
-        <a {% if ep == 'subscription' %}class="on"{% endif %} href="{{ url_for('subscription') }}">Subscription</a>
-        <a {% if ep == 'schedule' %}class="on"{% endif %} href="{{ url_for('schedule') }}">Schedule</a>
-        <a {% if ep == 'my_trainings' %}class="on"{% endif %} href="{{ url_for('my_trainings') }}">My trainings</a>
-      {% elif role == 'manager' %}
-        <a {% if ep == 'manager_dashboard' %}class="on"{% endif %} href="{{ url_for('manager_dashboard') }}">Dashboard</a>
-        <a {% if ep == 'approvals' %}class="on"{% endif %} href="{{ url_for('approvals') }}">Approvals</a>
-        <a {% if ep == 'subscribers' or ep in ('subscriber',) %}class="on"{% endif %} href="{{ url_for('subscribers') }}">Subscribers</a>
-        <a {% if ep == 'manager_schedule' or ep in ('training_new','training_edit') %}class="on"{% endif %} href="{{ url_for('manager_schedule') }}">Schedule</a>
-        <a {% if ep in ('trainers', 'trainer') %}class="on"{% endif %} href="{{ url_for('trainers') }}">Trainers</a>
-        <a {% if ep == 'types' %}class="on"{% endif %} href="{{ url_for('types') }}">Special types</a>
-        <a {% if ep == 'prices' %}class="on"{% endif %} href="{{ url_for('prices') }}">Prices</a>
-        <a {% if ep == 'report_index' or ep == 'report' %}class="on"{% endif %} href="{{ url_for('report_index') }}">Reports</a>
-      {% endif %}
-    </nav>
+    <a class="brand" href="{{ url_for('home') }}" aria-label="{{ studio }} home"><img src="{{ url_for('static', filename='logo.png') }}" alt=""><span>{{ studio }}</span></a>
+    {% if role %}<span class="workspace-label">{{ 'Studio management' if role == 'manager' else 'Member area' }}</span>{% endif %}
     <div class="userbox">
       {% if role %}
-        <span class="who">{{ user_name }} <small>({{ role }})</small></span>
+        <div class="user-avatar" aria-hidden="true">{{ (user_name or role)[:1]|upper }}</div>
+        <span class="who">{{ user_name }} <small>{{ role|capitalize }}</small></span>
         <form method="post" action="{{ url_for('logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn small ghost" type="submit">Log out</button>
@@ -42,17 +30,41 @@
     </div>
   </div>
 </header>
-
-<main class="container">
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-      <div class="flash {{ category }}">{{ message }}</div>
-    {% endfor %}
-  {% endwith %}
-  {% block content %}{% endblock %}
-</main>
-
-<footer class="footer">{{ studio }} studio management system &middot; studio time {{ now_text.strftime('%d/%m/%Y %H:%M') }}</footer>
+<div class="app-shell">
+  {% if role %}
+  <aside class="sidebar">
+    <nav aria-label="Main navigation">
+      {% if role == 'trainee' %}
+        {{ navlink('trainee_dashboard', 'My account', 'account') }}
+        {{ navlink('subscription', 'Subscription', 'money', ('buy_subscription',)) }}
+        {{ navlink('schedule', 'Schedule', 'calendar', ('register_training',)) }}
+        {{ navlink('my_trainings', 'My trainings', 'trainer', ('cancel_registration',)) }}
+      {% elif role == 'manager' %}
+        {{ navlink('manager_dashboard', 'Dashboard', 'dashboard') }}
+        {{ navlink('approvals', 'Approvals', 'check', ('approve',)) }}
+        {{ navlink('subscribers', 'Subscribers', 'users', ('subscriber',)) }}
+        {{ navlink('manager_schedule', 'Schedule', 'calendar', ('new_training', 'edit_training')) }}
+        {{ navlink('trainers', 'Trainers', 'trainer', ('trainer',)) }}
+        {{ navlink('types', 'Manage special trainings', 'spark') }}
+        {{ navlink('prices', 'Prices', 'money') }}
+        {{ navlink('report_index', 'Reports', 'reports', ('report',)) }}
+      {% endif %}
+    </nav>
+    <div class="sidebar-note">{{ icon('clock') }} <span>Studio time<br><strong>{{ now_text.strftime('%d/%m/%Y %H:%M') }}</strong></span></div>
+  </aside>
+  {% endif %}
+  <div class="main-column">
+    <main class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">{{ studio }} studio management system &middot; studio time {{ now_text.strftime('%d/%m/%Y %H:%M') }}</footer>
+  </div>
+</div>
 {% block scripts %}{% endblock %}
 </body>
 </html>

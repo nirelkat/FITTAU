@@ -2,16 +2,17 @@
 {% import "macros.html" as m %}
 {% block title %}Subscription prices{% endblock %}
 {% block content %}
-<h1>Subscription prices</h1>
+<div class="page-heading"><div><h1>Subscription prices</h1><p class="muted">The current price is what a new trainee sees when buying a subscription.</p></div></div>
 <div class="cards two">
   {% for p in plans %}
-  <div class="card plan">
-    <h3>{{ p.sub_name }}</h3>
-    <p class="muted">{{ p.dur_month }} month{{ 's' if p.dur_month != 1 }}</p>
-    <form method="post">
+  <div class="card plan price-card">
+    <h3>{{ p.sub_name }} subscription</h3>
+    <p class="muted">{{ p.dur_month }} month{{ 's' if p.dur_month != 1 }} of training</p>
+    <div class="price-now"><span class="price-big">&#8362;{{ p.price|money }}</span><span class="price-caption">Current price</span></div>
+    <form method="post" class="price-form">
       {{ m.csrf() }}<input type="hidden" name="sub_name" value="{{ p.sub_name }}">
-      <label class="field"><span>Price (&#8362;)</span>
-        <input type="number" name="price" min="0.01" step="0.01" value="{{ p.price }}" required></label>
+      <label class="field"><span>New price (&#8362;)</span>
+        <input type="number" name="price" min="0.01" step="0.01" placeholder="{{ p.price }}" required></label>
       <button class="btn" type="submit">Update price</button>
     </form>
   </div>

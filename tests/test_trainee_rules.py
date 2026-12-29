@@ -3,8 +3,9 @@ import db
 from helpers import make_trainee, reg_row, register_url
 
 # Fixed 'now' of the tests: Tuesday 2026-12-29 11:00. Registration window ends 2027-01-12 11:00.
-# Slots: 6 = Mon 08:00 regular, 8 = Mon 18:00 regular, 15 = Wed 08:00 regular, 17 = Wed 18:00 regular,
-#        1..5 = Sunday special (07, 09, 12, 17, 19), 11 = Tue 09:00 special, 13 = Tue 17:00 special.
+# Weekly table: 22 regular + 4 special trainings. Slots used here:
+#   regular: 1 = Sun 07:00, 6 = Mon 08:00, 8 = Mon 18:00, 11 = Tue 09:00, 13 = Tue 17:00, 15 = Wed 08:00, 17 = Wed 18:00
+#   special: 7 = Mon 10:00, 9 = Mon 20:00, 16 = Wed 10:00, 18 = Wed 20:00
 
 
 def login_new(client, app, **kw):
@@ -16,7 +17,7 @@ def login_new(client, app, **kw):
 def test_registration_and_cancel_keep_the_row(client, app):
     tid = login_new(client, app)
     r = register_url(client, 15, "2026-12-30")
-    assert b"You are registered" in r.data
+    assert b"You are registered to" in r.data
     assert reg_row(app, tid, 15, "2026-12-30")["charge"] == 0
     assert b"already registered" in register_url(client, 15, "2026-12-30").data
 
@@ -30,14 +31,17 @@ def test_registration_and_cancel_keep_the_row(client, app):
 def test_three_regular_trainings_per_week(client, app):
     login_new(client, app)
     for slot, day in ((6, "2027-01-04"), (8, "2027-01-04"), (15, "2027-01-06")):     # week 3-9 January
-        assert b"You are registered" in register_url(client, slot, day).data
+        assert b"You are registered to" in register_url(client, slot, day).data
     assert b"already have 3 regular trainings" in register_url(client, 17, "2027-01-06").data
     # the next week is a different quota
-    assert b"You are registered" in register_url(client, 6, "2027-01-11").data
-    # special trainings do not count, and cancelling frees a place in the quota
-    assert b"You are registered" in register_url(client, 1, "2027-01-03").data
+    assert b"You are registered to" in register_url(client, 6, "2027-01-11").data
+    # a 4th regular training of the same week (Sun 3/1) is refused; special trainings do not count
+    assert b"already have 3 regular trainings" in register_url(client, 1, "2027-01-03").data
+    assert reg_row(app, "111111111", 1, "2027-01-03") is None
+    assert b"You are registered to" in register_url(client, 7, "2027-01-04").data          # Mon 10:00 special
+    # cancelling frees a place in the quota
     client.post("/trainee/cancel", {"slot_id": 6, "t_date": "2027-01-04"})
-    assert b"You are registered" in register_url(client, 17, "2027-01-06").data
+    assert b"You are registered to" in register_url(client, 17, "2027-01-06").data
 
 
 def test_regular_quota_is_counted_per_training_date(client, app):
@@ -46,19 +50,19 @@ def test_regular_quota_is_counted_per_training_date(client, app):
     register_url(client, 15, "2026-12-30")
     register_url(client, 17, "2026-12-30")
     for slot, day in ((6, "2027-01-04"), (8, "2027-01-04"), (15, "2027-01-06")):
-        assert b"You are registered" in register_url(client, slot, day).data
+        assert b"You are registered to" in register_url(client, slot, day).data
 
 
 def test_registration_window(client, app):
     login_new(client, app)
     assert b"next 14 days" in register_url(client, 15, "2027-01-13").data         # Wed 13/1 08:00 is beyond the window
-    assert b"You are registered" in register_url(client, 8, "2027-01-11").data    # Mon 11/1 18:00 is inside
+    assert b"You are registered to" in register_url(client, 8, "2027-01-11").data    # Mon 11/1 18:00 is inside
 
 
 def test_cannot_register_to_started_training(client, app):
     login_new(client, app)
     assert b"already started" in register_url(client, 11, "2026-12-29").data      # Tuesday 09:00, now is 11:00
-    assert b"You are registered" in register_url(client, 13, "2026-12-29").data   # Tuesday 17:00
+    assert b"You are registered to" in register_url(client, 13, "2026-12-29").data   # Tuesday 17:00
 
 
 def test_unknown_training_is_rejected(client, app):
@@ -69,8 +73,8 @@ def test_unknown_training_is_rejected(client, app):
 def test_special_two_free_then_paid_and_cancel_rules(client, app):
     tid = login_new(client, app)
     # January 2027 special trainings in the registration window: Mon 4th (slots 7, 9), Wed 6th (slots 16, 18), Mon 11th (slots 7, 9)
-    assert b"You are registered" in register_url(client, 7, "2027-01-04").data
-    assert b"You are registered" in register_url(client, 9, "2027-01-04").data
+    assert b"You are registered to" in register_url(client, 7, "2027-01-04").data
+    assert b"You are registered to" in register_url(client, 9, "2027-01-04").data
     assert reg_row(app, tid, 7, "2027-01-04")["charge"] == 0
 
     # third one of the month needs a payment: first only a confirmation page, nothing is saved
@@ -87,7 +91,7 @@ def test_special_two_free_then_paid_and_cancel_rules(client, app):
     # cancelling a FREE registration frees one of the two free places; the paid one is not refunded
     client.post("/trainee/cancel", {"slot_id": 7, "t_date": "2027-01-04"})
     assert float(reg_row(app, tid, 16, "2027-01-06")["charge"]) == price
-    assert b"You are registered" in register_url(client, 18, "2027-01-06").data
+    assert b"You are registered to" in register_url(client, 18, "2027-01-06").data
     assert reg_row(app, tid, 18, "2027-01-06")["charge"] == 0
     # ... and now both free places are used again
     assert b"needs an extra payment" in register_url(client, 7, "2027-01-11").data
@@ -102,10 +106,10 @@ def client_price(app, slot_id, t_date):
 def test_free_special_quota_is_per_calendar_month_of_the_training(client, app):
     login_new(client, app)
     # Wed 30/12 (December) and Mon 4/1, Wed 6/1 (January) belong to different months
-    assert b"You are registered" in register_url(client, 16, "2026-12-30").data
-    assert b"You are registered" in register_url(client, 18, "2026-12-30").data         # two free ones in December
-    assert b"You are registered" in register_url(client, 7, "2027-01-04").data          # January is a new month
-    assert b"You are registered" in register_url(client, 9, "2027-01-04").data
+    assert b"You are registered to" in register_url(client, 16, "2026-12-30").data
+    assert b"You are registered to" in register_url(client, 18, "2026-12-30").data         # two free ones in December
+    assert b"You are registered to" in register_url(client, 7, "2027-01-04").data          # January is a new month
+    assert b"You are registered to" in register_url(client, 9, "2027-01-04").data
     assert b"needs an extra payment" in register_url(client, 16, "2027-01-06").data     # third in January
 
 
@@ -116,7 +120,7 @@ def test_full_training(client, app):
         name = db.fetch_one("SELECT name FROM Special WHERE slot_id = 7 AND s_date = '2027-01-04'")["name"]
         db.execute("UPDATE Special_Type SET max_p = %s WHERE name = %s", (max(taken + 1, 1), name))
     login_new(client, app)
-    assert b"You are registered" in register_url(client, 7, "2027-01-04").data      # the last free place
+    assert b"You are registered to" in register_url(client, 7, "2027-01-04").data      # the last free place
     make_trainee(app, "222222222", "second@fittau.example")
     client.post("/logout")
     client.login("second@fittau.example", "Secret#1")
@@ -145,7 +149,7 @@ def test_inactive_trainees_cannot_use_trainings(client, app):
     assert b"sign the health declaration" in register_url(client, 15, "2026-12-30").data
     assert reg_row(app, "333333333", 15, "2026-12-30") is None
     client.post("/trainee/declaration")
-    assert b"You are registered" in register_url(client, 15, "2026-12-30").data
+    assert b"You are registered to" in register_url(client, 15, "2026-12-30").data
 
 
 def test_expired_subscription(client, app):

@@ -264,8 +264,11 @@ def update_training(manager_id, slot_id, t_date, trainer_id, type_name, now):
 def update_price(sub_name, price):
     if price <= 0:
         raise RuleError("The price must be greater than 0.")
-    if db.execute("UPDATE Subscription SET price = %s WHERE sub_name = %s", (price, sub_name)) == 0:
+    # check that the plan exists with a SELECT: MySQL reports 0 changed rows when the new price equals the
+    # old one, and that must not be mistaken for "plan not found"
+    if db.fetch_one("SELECT sub_name FROM Subscription WHERE sub_name = %s", (sub_name,)) is None:
         raise RuleError("Unknown subscription plan.")
+    db.execute("UPDATE Subscription SET price = %s WHERE sub_name = %s", (price, sub_name))
 
 
 def approve_trainee(trainee_id):

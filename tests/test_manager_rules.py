@@ -186,6 +186,16 @@ def test_capacity_check_ignores_a_training_that_already_took_place_today(admin, 
     assert float(query(app, "SELECT max_p FROM Special_Type WHERE name = 'Yoga'")[0]["max_p"]) == 2
 
 
+def test_saving_the_same_subscription_price_is_not_an_error(admin, app, monkeypatch):
+    """MySQL reports 0 changed rows when the price stays the same - that is not 'unknown plan'."""
+    real_execute = db.execute
+    monkeypatch.setattr(db, "execute", lambda sql, params=(): 0 if sql.startswith("UPDATE Subscription") and real_execute(sql, params) is not None else real_execute(sql, params))
+    price = float(query(app, "SELECT price FROM Subscription WHERE sub_name = 'Monthly'")[0]["price"])
+    r = admin.post("/manager/prices", {"sub_name": "Monthly", "price": str(price)})
+    assert b"The price was updated" in r.data and b"Unknown subscription plan" not in r.data
+    assert b"Unknown subscription plan" in admin.post("/manager/prices", {"sub_name": "Nope", "price": "10"}).data
+
+
 def test_subscribers_view_filters(admin):
     assert b"Active (50)" in admin.get("/manager/subscribers").data
     assert b"Inactive (6)" in admin.get("/manager/subscribers").data
